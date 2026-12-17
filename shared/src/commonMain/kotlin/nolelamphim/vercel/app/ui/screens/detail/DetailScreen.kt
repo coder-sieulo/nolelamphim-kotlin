@@ -54,6 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import nolelamphim.vercel.app.ui.components.rememberCopyMovieLink
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -350,7 +351,7 @@ private fun StickyPlayBar(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = movie.episodeCurrent?.let { "Đang phát: $it" } ?: "Bấm xem ngay",
+                        text = "Xem từ đầu",
                         style = MaterialTheme.typography.labelSmall,
                         color = CinemaColors.Primary,
                         fontWeight = FontWeight.SemiBold,
@@ -385,6 +386,7 @@ private fun MobileDetailHeader(
     onToggleFavorite: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
+    val copyLink = rememberCopyMovieLink(movie.slug, onShowMessage)
     Column(Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -448,7 +450,7 @@ private fun MobileDetailHeader(
                             .clip(CircleShape)
                             .background(Color.Black.copy(alpha = 0.6f))
                             .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-                            .bounceClick(onClick = { onShowMessage("Đã sao chép liên kết phim!") }),
+                            .bounceClick(onClick = copyLink),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
@@ -522,7 +524,7 @@ private fun MobileDetailHeader(
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Xem phim ${movie.episodeCurrent?.let { "· $it" } ?: ""}",
+                    text = "Xem phim",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 15.sp,
                 )
@@ -552,7 +554,7 @@ private fun MobileDetailHeader(
                     icon = Icons.Default.Share,
                     label = "Chia sẻ",
                     tint = CinemaColors.Ink,
-                    onClick = { onShowMessage("Đã sao chép liên kết!") },
+                    onClick = copyLink,
                 )
                 QuickActionItem(
                     icon = Icons.Default.CloudDownload,

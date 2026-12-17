@@ -75,6 +75,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import nolelamphim.vercel.app.ui.components.rememberCopyMovieLink
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -883,195 +884,42 @@ private fun MobileWatchLayout(
                 }
             }
 
-            // Quick Native Action Bar: [Next Episode] [Favorite] [Share]
             item {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (state.hasNextEpisode) {
-                        Button(
-                            onClick = onNext,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = CinemaColors.Primary,
-                                contentColor = Color.White,
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(44.dp)
-                                .bounceClick(onClick = onNext),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.SkipNext,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
+                        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(48.dp),
+                            shape = RoundedCornerShape(6.dp)) {
+                            Icon(Icons.Default.SkipNext, null)
                             Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Tập tiếp theo",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp,
-                            )
+                            Text("Tập tiếp theo", fontWeight = FontWeight.Bold)
                         }
                     }
-
-                    // Fullscreen Button
-                    Box(
-                        modifier = Modifier
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.TvSurface)
-                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
-                            .bounceClick(onClick = { isFullscreen = true })
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Fullscreen,
-                                contentDescription = "Toàn màn hình",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = "Phóng to",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-
-                    // Minimize to Corner Button
-                    if (onMinimize != null) {
-                        Box(
-                            modifier = Modifier
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(CinemaColors.TvSurface)
-                                .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
-                                .bounceClick(onClick = {
-                                    onMinimize(
-                                        MiniPlayerData(
-                                            slug = state.movie.slug,
-                                            serverIndex = state.currentServerIndex,
-                                            episodeIndex = state.currentEpisodeIndex,
-                                            movieName = state.movieName,
-                                            episodeName = state.episodeName,
-                                            posterUrl = state.movie.posterUrl,
-                                            playbackUrl = state.playbackUrl,
-                                            embedUrl = state.embedUrl,
-                                            positionMs = currentPositionMs,
-                                        ),
-                                    )
-                                })
-                                .padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.ArrowDropDown,
-                                    contentDescription = "Thu nhỏ",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = "Thu nhỏ",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Color.White,
-                                    fontWeight = FontWeight.SemiBold,
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        PlayerShortcut("Phóng to", Icons.Default.Fullscreen, Modifier.weight(1f)) { isFullscreen = true }
+                        if (onMinimize != null) {
+                            PlayerShortcut("Thu nhỏ", Icons.Default.ArrowDropDown, Modifier.weight(1f)) {
+                                onMinimize(
+                                    MiniPlayerData(
+                                        slug = state.movie.slug,
+                                        serverIndex = state.currentServerIndex,
+                                        episodeIndex = state.currentEpisodeIndex,
+                                        movieName = state.movieName,
+                                        episodeName = state.episodeName,
+                                        posterUrl = state.movie.posterUrl,
+                                        playbackUrl = state.playbackUrl,
+                                        embedUrl = state.embedUrl,
+                                        positionMs = currentPositionMs,
+                                    ),
                                 )
                             }
                         }
-                    }
-
-                    // Favorite Button
-                    Box(
-                        modifier = Modifier
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.TvSurface)
-                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
-                            .bounceClick(onClick = onToggleFavorite)
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                                contentDescription = "Yêu thích",
-                                tint = if (state.isFavorite) CinemaColors.Primary else Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = if (state.isFavorite) "Đã lưu" else "Yêu thích",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-
-                    // Quick Settings Button
-                    Box(
-                        modifier = Modifier
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.TvSurface)
-                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
-                            .bounceClick(onClick = { isSettingsOpen = true })
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Cài đặt",
-                                tint = Color.White,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Text(
-                                text = "Cài đặt",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = Color.White,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-
-                    // Share Button
-                    Box(
-                        modifier = Modifier
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.TvSurface)
-                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
-                            .bounceClick(onClick = { onShowMessage("Đã sao chép liên kết phim!") })
-                            .padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = "Chia sẻ",
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        PlayerShortcut(if (state.isFavorite) "Đã lưu" else "Lưu phim",
+                            if (state.isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            Modifier.weight(1f), onToggleFavorite)
+                        PlayerShortcut("Cài đặt", Icons.Default.Settings, Modifier.weight(1f)) { isSettingsOpen = true }
+                        PlayerShortcut("Chia sẻ", Icons.Default.Share, Modifier.weight(1f),
+                            rememberCopyMovieLink(state.movie.slug, onShowMessage))
                     }
                 }
             }
@@ -1733,5 +1581,24 @@ private fun PlayerQuickSettingsSheet(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerShortcut(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier.clip(RoundedCornerShape(6.dp)).background(CinemaColors.TvSurface)
+            .clickable(onClick = onClick).padding(vertical = 9.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(icon, null, tint = CinemaColors.Paper, modifier = Modifier.size(21.dp))
+        Text(label, color = CinemaColors.Paper, fontSize = 12.sp, lineHeight = 16.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
     }
 }
