@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +24,11 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -216,6 +223,7 @@ fun TopRankingRow(
                     rank = index + 1,
                     movie = movie,
                     onClick = { onMovieClick(movie) },
+                    isTv = isTv,
                 )
             }
         }
@@ -227,24 +235,100 @@ private fun TopRankingItem(
     rank: Int,
     movie: Movie,
     onClick: () -> Unit,
+    isTv: Boolean,
 ) {
-    Box(Modifier.width(140.dp)) {
-        MovieCard(movie, onClick = onClick, modifier = Modifier.padding(start = 14.dp).fillMaxWidth())
-        // Keep the number above the artwork and clear of the year and rating badges.
+    var isCardFocused by remember { mutableStateOf(false) }
+
+    val rankFrontColor by animateColorAsState(
+        targetValue = if (isCardFocused) CinemaColors.Primary else CinemaColors.Ink,
+        animationSpec = tween(durationMillis = 220),
+        label = "rank-front-color",
+    )
+
+    val rankShadowColor by animateColorAsState(
+        targetValue = if (isCardFocused) CinemaColors.Ink else CinemaColors.Vermilion,
+        animationSpec = tween(durationMillis = 220),
+        label = "rank-shadow-color",
+    )
+
+    val rankScale by animateFloatAsState(
+        targetValue = if (isCardFocused) (if (isTv) 1.14f else 1.08f) else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "rank-scale",
+    )
+
+    Box(
+        modifier = Modifier.width(if (isTv) 200.dp else 160.dp),
+    ) {
+        val fontSize = if (isTv) 104.sp else 86.sp
+        val lineHeight = if (isTv) 98.sp else 80.sp
+
+        // Layer 1: Deep 3D drop-extrusion shadow
+        Text(
+            text = rank.toString(),
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            color = rankShadowColor,
+            lineHeight = lineHeight,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-2).dp, y = (-9).dp)
+                .graphicsLayer {
+                    scaleX = rankScale
+                    scaleY = rankScale
+                },
+        )
+
+        // Layer 2: Main metallic / neon extruded front layer
+        Text(
+            text = rank.toString(),
+            fontSize = fontSize,
+            fontWeight = FontWeight.Black,
+            color = rankFrontColor,
+            lineHeight = lineHeight,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .offset(x = (-6).dp, y = (-13).dp)
+                .graphicsLayer {
+                    scaleX = rankScale
+                    scaleY = rankScale
+                },
+        )
+
+        // Movie Card sitting slightly shifted over the rank number
         Box(
-            Modifier.padding(top = 122.dp).clip(RoundedCornerShape(6.dp))
-                .background(CinemaColors.Vermilion)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .width(if (isTv) 160.dp else 126.dp)
+                .align(Alignment.CenterEnd),
         ) {
-            Text(
-                text = rank.toString(),
-                color = CinemaColors.Paper,
-                fontSize = 28.sp,
-                lineHeight = 36.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
+            MovieCard(
+                movie = movie,
+                onClick = onClick,
+                onFocusChanged = { isCardFocused = it },
+                modifier = Modifier.fillMaxWidth(),
             )
+
+            // Top-left Cinefy Rank Badge for Top 3 movies on TV
+            if (isTv && rank <= 3) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(CinemaColors.TvRankGradient)
+                        .padding(horizontal = 7.dp, vertical = 4.dp),
+                ) {
+                    Text(
+                        text = "#$rank",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        color = Color(0xFF201108),
+                    )
+                }
+            }
         }
     }
 }
