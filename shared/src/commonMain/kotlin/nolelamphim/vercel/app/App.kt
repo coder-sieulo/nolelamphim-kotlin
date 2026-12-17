@@ -9,6 +9,7 @@ import coil3.memory.MemoryCache
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import nolelamphim.vercel.app.di.AppContainer
 import nolelamphim.vercel.app.navigation.AppNavHost
+import nolelamphim.vercel.app.ui.screens.splash.LaunchScreen
 import nolelamphim.vercel.app.ui.theme.CinemaTheme
 import okio.FileSystem
 
@@ -39,6 +40,6 @@ fun App() {
     }
 
     CinemaTheme {
-        AppNavHost()
+        LaunchScreen { AppNavHost() }
     }
 }

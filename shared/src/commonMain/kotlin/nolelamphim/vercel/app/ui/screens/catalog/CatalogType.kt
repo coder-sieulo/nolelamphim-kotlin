@@ -4,7 +4,7 @@ object CatalogType {
     const val LATEST = "latest"
     const val SERIES = "phim-bo"
     const val SINGLES = "phim-le"
-    const val CINEMA = "phim-chieu-rap"
+    const val CINEMA = "chieu-rap"
 
     fun titleOf(type: String): String = when (type) {
         SERIES -> "Phim bộ"

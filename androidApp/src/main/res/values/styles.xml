@@ -1,0 +1,6 @@
+<resources>
+    <style name="NllpBase" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+    <style name="NllpTheme" parent="NllpBase" />
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <style name="NllpTheme" parent="NllpBase">
+        <!-- Compose draws the logo once the first frame is ready. -->
+        <item name="android:windowSplashScreenBackground">@color/splash_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

@@ -55,6 +55,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,6 +74,7 @@ import nolelamphim.vercel.app.ui.components.MovieRow
 import nolelamphim.vercel.app.ui.components.SpotlightMovieCard
 import nolelamphim.vercel.app.ui.components.TopRankingRow
 import nolelamphim.vercel.app.ui.screens.catalog.CatalogType
+import nolelamphim.vercel.app.ui.screens.splash.HeaderLogo
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 import nolelamphim.vercel.app.ui.theme.LocalIsTv
 import nolelamphim.vercel.app.ui.theme.cinemaFocusable
@@ -113,189 +115,194 @@ fun HomeScreen(
     var isSearchExpanded by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
-    when {
-        state.isLoading -> HomeSkeletonScreen()
+    val waitingForFeed = state.isLoading ||
+        (state.latest.isEmpty() && (state.error != null || state.hero == null))
+    if (waitingForFeed) {
+        Box(Modifier.fillMaxSize()) {
+            when {
+                state.isLoading -> HomeSkeletonScreen()
 
-        state.error != null && state.latest.isEmpty() -> ErrorView(
-            message = state.error.orEmpty(),
-            onRetry = viewModel::load,
-        )
+                state.error != null && state.latest.isEmpty() -> ErrorView(
+                    message = state.error.orEmpty(),
+                    onRetry = viewModel::load,
+                )
 
-        state.hero == null && state.latest.isEmpty() -> EmptyView(
-            message = "Chưa có phim để hiển thị",
-            actionLabel = "Tải lại",
-            onAction = viewModel::load,
-        )
-
-        else -> {
-            val listState = rememberLazyListState()
-            val savedSlugs = remember(favorites) { favorites.map { it.slug }.toSet() }
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = viewModel::refresh,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(CinemaColors.Background),
-            ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 104.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
-                    ) {
-                        val heroMovies = (listOfNotNull(state.hero) + (if (state.cinema.isNotEmpty()) state.cinema else state.latest)).distinctBy { it.id }.take(10)
-                        if (heroMovies.isNotEmpty()) {
-                            item(key = "row_hero", contentType = "hero_carousel") {
-                                HeroBannerCarousel(
-                                    movies = heroMovies,
-                                    onMovieClick = onMovieClick,
-                                    onPlay = onPlay,
-                                    savedSlugs = savedSlugs,
-                                    onSave = viewModel::toggleFavorite,
-                                )
-                            }
-                        }
-
-
-                        if (continueWatching.isNotEmpty()) {
-                            item(key = "row_continue_watching", contentType = "continue_row") {
-                                ContinueWatchingRow(
-                                    entries = continueWatching,
-                                    onEntryClick = onContinueClick,
-                                    onLibrary = onLibrary,
-                                )
-                            }
-                        }
-
-                        if (state.latest.isNotEmpty()) {
-                            item(key = "row_latest", contentType = "movie_row") {
-                                MovieRow(
-                                    title = "Mới cập nhật",
-                                    movies = state.latest,
-                                    onMovieClick = onMovieClick,
-                                    onSeeAll = { onSeeAll(CatalogType.LATEST) },
-                                )
-                            }
-                        }
-
-                        item(key = "row_categories", contentType = "category_row") {
-                            QuickCategoryFilterRow(onSelectCategory = onSeeAll)
-                        }
-
-                        val topMovies = (if (state.cinema.isNotEmpty()) state.cinema else state.latest).take(10)
-                        if (topMovies.isNotEmpty()) {
-                            item(key = "row_top10", contentType = "top10_row") {
-                                TopRankingRow(
-                                    title = "Top 10 hôm nay",
-                                    movies = topMovies,
-                                    onMovieClick = onMovieClick,
-                                )
-                            }
-                        }
-
-                        if (state.cinema.isNotEmpty()) {
-                            item(key = "row_cinema", contentType = "movie_row") {
-                                MovieRow(
-                                    title = "Chiếu rạp",
-                                    movies = state.cinema,
-                                    onMovieClick = onMovieClick,
-                                    onSeeAll = { onSeeAll(CatalogType.CINEMA) },
-                                )
-                            }
-                        }
-
-                        val spotlight = state.singles.firstOrNull() ?: state.latest.getOrNull(2)
-                        if (spotlight != null) {
-                            item(key = "row_spotlight_${spotlight.id}", contentType = "spotlight_card") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 18.dp),
-                                ) {
-                                    SpotlightMovieCard(
-                                        movie = spotlight,
-                                        onClick = { onMovieClick(spotlight) },
-                                    )
-                                }
-                            }
-                        }
-
-                        if (state.series.isNotEmpty()) {
-                            item(key = "row_series", contentType = "backdrop_row") {
-                                BackdropMovieRow(
-                                    title = "Phim bộ",
-                                    movies = state.series,
-                                    onMovieClick = onMovieClick,
-                                    onSeeAll = { onSeeAll(CatalogType.SERIES) },
-                                )
-                            }
-                        }
-
-                        if (state.singles.isNotEmpty()) {
-                            item(key = "row_singles", contentType = "movie_row") {
-                                MovieRow(
-                                    title = "Phim lẻ đặc sắc",
-                                    movies = state.singles,
-                                    onMovieClick = onMovieClick,
-                                    onSeeAll = { onSeeAll(CatalogType.SINGLES) },
-                                )
-                            }
-                        }
-                    }
-
-                    // Keep search accessible while browsing the feed.
-                    MobileBrandHeader(
-                        onSearch = { isSearchExpanded = !isSearchExpanded },
-                        onFilter = onOpenFilter,
-                        modifier = Modifier.align(Alignment.TopCenter),
-                    )
-
-                    // Scrim when search dropdown is open
-                    if (isSearchExpanded) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.65f))
-                                .clickable { isSearchExpanded = false },
-                        )
-                    }
-
-                    // Floating Web-like Search Dropdown Panel
-                    AnimatedVisibility(
-                        visible = isSearchExpanded,
-                        enter = slideInVertically(initialOffsetY = { -it / 2 }) + fadeIn(),
-                        exit = slideOutVertically(targetOffsetY = { -it / 2 }) + fadeOut(),
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .statusBarsPadding()
-                            .padding(top = 58.dp, start = 16.dp, end = 16.dp),
-                    ) {
-                        HomeSearchDropdown(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            searchHistory = searchHistory,
-                            onSearch = { q ->
-                                val cleanQuery = q.trim()
-                                if (cleanQuery.isNotBlank()) {
-                                    isSearchExpanded = false
-                                    if (onSearchSubmit != null) {
-                                        onSearchSubmit(cleanQuery)
-                                    } else {
-                                        onOpenSearch?.invoke()
-                                    }
-                                }
-                            },
-                            onClose = { isSearchExpanded = false },
-                        )
-                    }
-
-
-                }
+                state.hero == null && state.latest.isEmpty() -> EmptyView(
+                    message = "Chưa có phim để hiển thị",
+                    actionLabel = "Tải lại",
+                    onAction = viewModel::load,
+                )
             }
+            MobileBrandHeader(onSearch = { onOpenSearch?.invoke() ?: onSearchSubmit?.invoke("") }, onFilter = onOpenFilter)
         }
+        return
     }
 
+    val listState = rememberLazyListState()
+    val savedSlugs = remember(favorites) { favorites.map { it.slug }.toSet() }
+    PullToRefreshBox(
+        isRefreshing = state.isRefreshing,
+        onRefresh = viewModel::refresh,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(CinemaColors.Background),
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 104.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                val heroMovies = (listOfNotNull(state.hero) + (if (state.cinema.isNotEmpty()) state.cinema else state.latest)).distinctBy { it.id }.take(10)
+                if (heroMovies.isNotEmpty()) {
+                    item(key = "row_hero", contentType = "hero_carousel") {
+                        HeroBannerCarousel(
+                            movies = heroMovies,
+                            onMovieClick = onMovieClick,
+                            onPlay = onPlay,
+                            savedSlugs = savedSlugs,
+                            onSave = viewModel::toggleFavorite,
+                        )
+                    }
+                }
+
+
+                if (continueWatching.isNotEmpty()) {
+                    item(key = "row_continue_watching", contentType = "continue_row") {
+                        ContinueWatchingRow(
+                            entries = continueWatching,
+                            onEntryClick = onContinueClick,
+                            onLibrary = onLibrary,
+                        )
+                    }
+                }
+
+                if (state.latest.isNotEmpty()) {
+                    item(key = "row_latest", contentType = "movie_row") {
+                        MovieRow(
+                            title = "Mới cập nhật",
+                            movies = state.latest,
+                            onMovieClick = onMovieClick,
+                            onSeeAll = { onSeeAll(CatalogType.LATEST) },
+                        )
+                    }
+                }
+
+                item(key = "row_categories", contentType = "category_row") {
+                    QuickCategoryFilterRow(onSelectCategory = onSeeAll)
+                }
+
+                val topMovies = (if (state.cinema.isNotEmpty()) state.cinema else state.latest).take(10)
+                if (topMovies.isNotEmpty()) {
+                    item(key = "row_top10", contentType = "top10_row") {
+                        TopRankingRow(
+                            title = "Top 10 hôm nay",
+                            movies = topMovies,
+                            onMovieClick = onMovieClick,
+                        )
+                    }
+                }
+
+                if (state.cinema.isNotEmpty()) {
+                    item(key = "row_cinema", contentType = "movie_row") {
+                        MovieRow(
+                            title = "Chiếu rạp",
+                            movies = state.cinema,
+                            onMovieClick = onMovieClick,
+                            onSeeAll = { onSeeAll(CatalogType.CINEMA) },
+                        )
+                    }
+                }
+
+                val spotlight = state.singles.firstOrNull() ?: state.latest.getOrNull(2)
+                if (spotlight != null) {
+                    item(key = "row_spotlight_${spotlight.id}", contentType = "spotlight_card") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp),
+                        ) {
+                            SpotlightMovieCard(
+                                movie = spotlight,
+                                onClick = { onMovieClick(spotlight) },
+                            )
+                        }
+                    }
+                }
+
+                if (state.series.isNotEmpty()) {
+                    item(key = "row_series", contentType = "backdrop_row") {
+                        BackdropMovieRow(
+                            title = "Phim bộ",
+                            movies = state.series,
+                            onMovieClick = onMovieClick,
+                            onSeeAll = { onSeeAll(CatalogType.SERIES) },
+                        )
+                    }
+                }
+
+                if (state.singles.isNotEmpty()) {
+                    item(key = "row_singles", contentType = "movie_row") {
+                        MovieRow(
+                            title = "Phim lẻ đặc sắc",
+                            movies = state.singles,
+                            onMovieClick = onMovieClick,
+                            onSeeAll = { onSeeAll(CatalogType.SINGLES) },
+                        )
+                    }
+                }
+            }
+
+            // Keep search accessible while browsing the feed.
+            MobileBrandHeader(
+                onSearch = { isSearchExpanded = !isSearchExpanded },
+                onFilter = onOpenFilter,
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
+
+            // Scrim when search dropdown is open
+            if (isSearchExpanded) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .clickable { isSearchExpanded = false },
+                )
+            }
+
+            // Floating Web-like Search Dropdown Panel
+            AnimatedVisibility(
+                visible = isSearchExpanded,
+                enter = slideInVertically(initialOffsetY = { -it / 2 }) + fadeIn(),
+                exit = slideOutVertically(targetOffsetY = { -it / 2 }) + fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(top = 58.dp, start = 16.dp, end = 16.dp),
+            ) {
+                HomeSearchDropdown(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    searchHistory = searchHistory,
+                    onSearch = { q ->
+                        val cleanQuery = q.trim()
+                        if (cleanQuery.isNotBlank()) {
+                            isSearchExpanded = false
+                            if (onSearchSubmit != null) {
+                                onSearchSubmit(cleanQuery)
+                            } else {
+                                onOpenSearch?.invoke()
+                            }
+                        }
+                    },
+                    onClose = { isSearchExpanded = false },
+                )
+            }
+
+
+        }
+    }
 }
 
 @Composable
@@ -577,10 +584,17 @@ private fun MobileBrandHeader(
 ) {
     Column(modifier.fillMaxWidth().background(CinemaColors.Paper).statusBarsPadding().padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("NLLP", color = CinemaColors.Vermilion, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
-            Spacer(Modifier.width(12.dp))
-            Text("NÔ LỆ LÀM PHIM", Modifier.weight(1f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, color = CinemaColors.Ink)
+            HeaderLogo(Modifier.width(70.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = "NÔ LỆ LÀM PHIM",
+                modifier = Modifier.weight(1f),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = CinemaColors.Ink,
+            )
             IconButton(onClick = onSearch) { Icon(Icons.Default.Search, "Tìm kiếm", tint = CinemaColors.Ink) }
             if (onFilter != null) IconButton(onClick = onFilter) {
                 Icon(Icons.Default.Tune, "Bộ lọc", tint = CinemaColors.Ink)

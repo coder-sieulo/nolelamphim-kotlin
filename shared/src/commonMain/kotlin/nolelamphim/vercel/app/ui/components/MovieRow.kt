@@ -13,6 +13,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.platform.LocalDensity
+
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -24,11 +33,9 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,6 +62,7 @@ import nolelamphim.vercel.app.model.Movie
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 import nolelamphim.vercel.app.ui.theme.LocalIsTv
 import nolelamphim.vercel.app.ui.theme.cinemaFocusable
+
 
 @Composable
 fun MovieRow(
@@ -239,18 +247,6 @@ private fun TopRankingItem(
 ) {
     var isCardFocused by remember { mutableStateOf(false) }
 
-    val rankFrontColor by animateColorAsState(
-        targetValue = if (isCardFocused) CinemaColors.Primary else CinemaColors.Ink,
-        animationSpec = tween(durationMillis = 220),
-        label = "rank-front-color",
-    )
-
-    val rankShadowColor by animateColorAsState(
-        targetValue = if (isCardFocused) CinemaColors.Ink else CinemaColors.Vermilion,
-        animationSpec = tween(durationMillis = 220),
-        label = "rank-shadow-color",
-    )
-
     val rankScale by animateFloatAsState(
         targetValue = if (isCardFocused) (if (isTv) 1.14f else 1.08f) else 1f,
         animationSpec = spring(
@@ -266,37 +262,49 @@ private fun TopRankingItem(
         val fontSize = if (isTv) 104.sp else 86.sp
         val lineHeight = if (isTv) 98.sp else 80.sp
 
-        // Layer 1: Deep 3D drop-extrusion shadow
-        Text(
-            text = rank.toString(),
-            fontSize = fontSize,
-            fontWeight = FontWeight.Black,
-            color = rankShadowColor,
-            lineHeight = lineHeight,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (-2).dp, y = (-9).dp)
-                .graphicsLayer {
-                    scaleX = rankScale
-                    scaleY = rankScale
-                },
-        )
+        val rankModifier = Modifier
+            .align(Alignment.BottomStart)
+            .offset(x = (-6).dp, y = (-35).dp)
+            .zIndex(2f)
+            .graphicsLayer {
+                scaleX = rankScale
+                scaleY = rankScale
+            }
 
-        // Layer 2: Main metallic / neon extruded front layer
-        Text(
-            text = rank.toString(),
+        val rankStyle = MaterialTheme.typography.displayLarge.copy(
             fontSize = fontSize,
             fontWeight = FontWeight.Black,
-            color = rankFrontColor,
             lineHeight = lineHeight,
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (-6).dp, y = (-13).dp)
-                .graphicsLayer {
-                    scaleX = rankScale
-                    scaleY = rankScale
+            drawStyle = Stroke(
+                width = with(LocalDensity.current) {
+                    3.dp.toPx()
                 },
+                join = StrokeJoin.Round,
+            ),
         )
+        Box(modifier = rankModifier) {
+            Text(
+                text = rank.toString(),
+                style = rankStyle.copy(
+                    shadow = Shadow(
+                        color = Color(0xFFFF812B).copy(alpha = 0.85f),
+                        offset = Offset.Zero,
+                        blurRadius = 20f,
+                    ),
+                ),
+                color = Color(0xFFFF812B),
+                maxLines = 1,
+                modifier = Modifier
+                    .offset(x = 4.dp, y = 5.dp)
+                    .clearAndSetSemantics { },
+            )
+            Text(
+                text = rank.toString(),
+                style = rankStyle,
+                color = Color.Black,
+                maxLines = 1,
+            )
+        }
 
         // Movie Card sitting slightly shifted over the rank number
         Box(
@@ -452,8 +460,10 @@ private fun TvPosterRow(
         withFrameNanos { }
         onRowReady?.invoke()
     }
-    Column(modifier = modifier.fillMaxWidth()
-        .onFocusChanged { if (it.hasFocus) onRowFocused?.invoke() }.focusGroup()) {
+    Column(
+        modifier = modifier.fillMaxWidth()
+            .onFocusChanged { if (it.hasFocus) onRowFocused?.invoke() }.focusGroup()
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -503,4 +513,3 @@ private fun TvPosterRow(
         }
     }
 }
-

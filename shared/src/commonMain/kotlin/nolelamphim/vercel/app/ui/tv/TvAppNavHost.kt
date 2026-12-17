@@ -50,7 +50,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import nolelamphim.vercel.app.ui.screens.splash.HeaderLogo
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -206,15 +206,7 @@ private fun TvNavigationRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(
-            text = "NLLP",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp),
-            color = CinemaColors.TvOrange,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(vertical = 6.dp),
-        )
+        HeaderLogo(Modifier.width(86.dp))
         Spacer(Modifier.weight(1f))
         items.forEach { (destination, label, icon) ->
             TvRailItem(
