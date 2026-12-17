@@ -163,7 +163,7 @@ fun MovieCard(
                     Text(
                         text = movie.year.toString(),
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = CinemaColors.TextPrimary,
+                        color = CinemaColors.Paper,
                         fontWeight = if (isFocused) FontWeight.Bold else FontWeight.Medium,
                     )
                 }
@@ -447,7 +447,7 @@ fun SpotlightMovieCard(
             Text(
                 text = movie.name,
                 style = MaterialTheme.typography.titleLarge,
-                color = CinemaColors.TextPrimary,
+                color = CinemaColors.Paper,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -457,7 +457,7 @@ fun SpotlightMovieCard(
                 Text(
                     text = movie.originName,
                     style = MaterialTheme.typography.bodySmall,
-                    color = CinemaColors.TextSecondary,
+                    color = CinemaColors.TvMuted,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -471,12 +471,12 @@ fun SpotlightMovieCard(
                     Text(
                         text = "${movie.year} · ",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CinemaColors.TextMuted,
+                        color = CinemaColors.TvMuted,
                     )
                 }
                 if (movie.rating > 0) {
                     Text(
-                        text = "★ ${((movie.rating * 10).toInt() / 10.0)}",
+                        text = "Điểm ${((movie.rating * 10).toInt() / 10.0)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = CinemaColors.Gold,
                         fontWeight = FontWeight.Bold,
@@ -499,7 +499,7 @@ private fun TvPosterCard(
     val metadata = buildList {
         movie.year?.takeIf { it > 0 }?.let { add(it.toString()) }
         movie.rating.takeIf { it.isFinite() && it > 0.0 && it <= 10.0 }
-            ?.let { add("★ ${((it * 10).toInt() / 10.0)}") }
+            ?.let { add("Điểm ${((it * 10).toInt() / 10.0)}") }
     }.joinToString(" · ")
     Column(
         modifier = modifier
@@ -507,7 +507,7 @@ private fun TvPosterCard(
                 onClick = onClick,
                 shape = shape,
                 scaleFocused = 1f,
-                focusedBorderColor = CinemaColors.TvWhite,
+                focusedBorderColor = CinemaColors.Amber,
                 onFocusChanged = onFocusChanged,
             )
             .padding(4.dp),

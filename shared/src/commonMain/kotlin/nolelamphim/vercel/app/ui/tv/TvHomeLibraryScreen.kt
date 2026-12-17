@@ -1,5 +1,6 @@
 package nolelamphim.vercel.app.ui.tv
 
+import nolelamphim.vercel.app.ui.components.HeroBanner
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,12 +40,13 @@ import nolelamphim.vercel.app.ui.screens.catalog.CatalogType
 import nolelamphim.vercel.app.ui.screens.home.HomeUiState
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 
-/** Library-first TV home: the first viewport is usable content, without a competing hero. */
+
 @Composable
 fun TvHomeLibraryScreen(
     state: HomeUiState,
     entries: List<WatchEntry>,
     onMovieClick: (Movie) -> Unit,
+    onPlay: (Movie) -> Unit,
     onContinueClick: (WatchEntry) -> Unit,
     onSeeAll: (String) -> Unit,
     onRetry: () -> Unit,
@@ -54,14 +56,16 @@ fun TvHomeLibraryScreen(
     if (state.latest.isEmpty() && entries.isEmpty() && state.series.isEmpty() && state.singles.isEmpty()) {
         EmptyView("Chưa có phim để hiển thị", actionLabel = "Tải lại", onAction = onRetry); return
     }
+    val featured = state.hero ?: state.latest.firstOrNull()
     val listState = rememberLazyListState()
     var lastRowKey by rememberSaveable { mutableStateOf<String?>(null) }
     val rowRequesters = remember {
-        listOf("continue", "latest", "series", "singles", "cinema", "all-latest")
+        listOf("hero", "continue", "latest", "series", "singles", "cinema", "all-latest")
             .associateWith { FocusRequester() }
     }
     val readyRows = remember { mutableStateMapOf<String, Boolean>() }
     val rowKeys = buildList {
+        if (featured != null) add("hero")
         if (entries.isNotEmpty()) add("continue")
         if (state.latest.isNotEmpty()) add("latest")
         if (state.series.isNotEmpty()) add("series")
@@ -70,10 +74,10 @@ fun TvHomeLibraryScreen(
         add("all-latest")
     }
     val itemKeys = buildList {
-        add("home-title")
+        if (featured != null) add("hero")
         if (entries.isNotEmpty()) add("continue")
         if (state.error != null) add("refresh-error")
-        addAll(rowKeys.filter { it != "continue" })
+        addAll(rowKeys.filter { it != "continue" && it != "hero" })
     }
     val restoreRow = lastRowKey?.takeIf { it in rowKeys } ?: rowKeys.first()
     val navigation = LocalTvNavigation.current
@@ -85,7 +89,7 @@ fun TvHomeLibraryScreen(
             listState.scrollToItem(itemKeys.indexOf(restoreRow).coerceAtLeast(0))
         }
         snapshotFlow { listState.layoutInfo.visibleItemsInfo.any { it.key == restoreRow } }.first { it }
-        if (restoreRow != "all-latest") snapshotFlow { readyRows[restoreRow] == true }.first { it }
+        if (restoreRow != "all-latest" && restoreRow != "hero") snapshotFlow { readyRows[restoreRow] == true }.first { it }
         withFrameNanos { }
         if (!latestNavigation.isNavigationFocused) rowRequesters.getValue(restoreRow).requestFocus()
     }
@@ -95,11 +99,15 @@ fun TvHomeLibraryScreen(
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 16.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        item(key = "home-title") {
-            Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Phim của bạn", style = MaterialTheme.typography.headlineMedium)
-                Text(if (entries.isEmpty()) "Tìm một câu chuyện cho hôm nay." else "Tiếp tục câu chuyện đang xem.",
-                    style = MaterialTheme.typography.bodyMedium, color = CinemaColors.TvMuted)
+        if (featured != null) {
+            item(key = "hero") {
+                HeroBanner(
+                    movie = featured,
+                    onMovieClick = onMovieClick,
+                    onPlay = onPlay,
+                    modifier = Modifier.onFocusChanged { if (it.hasFocus) lastRowKey = "hero" }.focusGroup(),
+                    playModifier = Modifier.focusRequester(rowRequesters.getValue("hero")),
+                )
             }
         }
         if (entries.isNotEmpty()) {

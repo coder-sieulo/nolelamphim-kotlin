@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,7 +44,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.platform.LocalDensity
@@ -135,6 +133,10 @@ fun TvAppNavHost() {
                 ) {
                     composable(Routes.HOME) {
                         HomeScreen(
+                            onPlay = { movie ->
+                                nav.navigate(Routes.resume(movie.slug))
+                            },
+                            onLibrary = { navigatePrimary(Routes.LIBRARY) },
                             onMovieClick = { nav.navigate(Routes.detail(it.slug)) },
                             onSeeAll = { nav.navigate(Routes.catalog(it)) },
                             onContinueClick = { nav.navigate(Routes.resume(it.slug)) },
@@ -196,8 +198,8 @@ private fun TvNavigationRail(
         modifier = Modifier
             .width(112.dp)
             .fillMaxHeight()
-            .background(CinemaColors.TvSurface)
-            .padding(horizontal = 12.dp, vertical = 28.dp)
+            .background(Color(0xFF0B1210))
+            .padding(horizontal = 6.dp, vertical = 12.dp)
             .onFocusChanged { onFocusChanged(it.hasFocus) }
             .focusRestorer()
             .focusGroup(),
@@ -205,21 +207,21 @@ private fun TvNavigationRail(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
-            text = "nolelamphim",
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.sp),
+            text = "NLLP",
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.sp),
             color = CinemaColors.TvOrange,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(vertical = 6.dp),
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.weight(1f))
         items.forEach { (destination, label, icon) ->
             TvRailItem(
                 text = label,
                 icon = icon,
                 selected = destination == currentTab,
-                modifier = Modifier.focusRequester(navigationFocus.getValue(destination)),
+                modifier = Modifier.weight(2f).focusRequester(navigationFocus.getValue(destination)),
                 onClick = { onNavigate(destination) },
             )
         }
@@ -234,24 +236,30 @@ private fun TvRailItem(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    var focused by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(6.dp)
+    val foreground = when {
+        focused -> CinemaColors.Ink
+        selected -> CinemaColors.Amber
+        else -> CinemaColors.TvMuted
+    }
     Box(
-        modifier = modifier
-            .size(56.dp)
-            .background(if (selected) Color(0xFF364253) else Color.Transparent, shape)
-            .semantics {
-                contentDescription = text
+        modifier = modifier.fillMaxWidth()
+            .background(if (focused) CinemaColors.Amber else Color.Transparent, shape)
+            .semantics(mergeDescendants = true) {
                 role = Role.Tab
                 this.selected = selected
             }
-            .cinemaFocusable(onClick = onClick, shape = shape, scaleFocused = 1f),
+            .cinemaFocusable(onClick = onClick, shape = shape, scaleFocused = 1f,
+                onFocusChanged = { focused = it }),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (selected) CinemaColors.TvOrange else CinemaColors.TvMuted,
-            modifier = Modifier.size(24.dp),
-        )
+        if (selected) Box(Modifier.align(Alignment.CenterStart).width(4.dp).fillMaxHeight(.65f)
+            .background(if (focused) CinemaColors.Ink else CinemaColors.Amber))
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, null, tint = foreground, modifier = Modifier.size(26.dp))
+            Text(text, style = MaterialTheme.typography.labelSmall, color = foreground,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }

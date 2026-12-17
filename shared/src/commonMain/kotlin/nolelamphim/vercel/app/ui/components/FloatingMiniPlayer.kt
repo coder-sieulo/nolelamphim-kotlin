@@ -87,7 +87,7 @@ fun FloatingMiniPlayer(
                 spotColor = Color.Black.copy(alpha = 0.85f),
             )
             .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xF2161622))
+            .background(CinemaColors.TvBackground)
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.20f),
@@ -131,7 +131,7 @@ fun FloatingMiniPlayer(
                 ) {
                     Text(
                         text = "VIP",
-                        color = CinemaColors.Primary,
+                        color = CinemaColors.Amber,
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                         fontWeight = FontWeight.Black,
                     )
@@ -159,7 +159,7 @@ fun FloatingMiniPlayer(
                 Text(
                     text = data.episodeName,
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = CinemaColors.Primary,
+                    color = CinemaColors.Amber,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

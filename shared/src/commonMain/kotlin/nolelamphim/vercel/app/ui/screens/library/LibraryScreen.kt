@@ -2,7 +2,6 @@ package nolelamphim.vercel.app.ui.screens.library
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,21 +22,12 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import nolelamphim.vercel.app.ui.components.WatchTicket
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +44,6 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -100,121 +89,75 @@ fun LibraryScreen(
 ) {
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
-    var selectedTab by remember { mutableIntStateOf(0) }
     val isTv = LocalIsTv.current
     if (isTv) {
         TvLibraryScreen(favorites, history, viewModel, onMovieClick, onWatchClick, onExploreClick)
         return
     }
-    val horizontalPadding = if (isTv) 28.dp else 16.dp
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(if (isTv) Color.Transparent else CinemaColors.Background),
-    ) {
-        // Library Title
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(if (!isTv) Modifier.statusBarsPadding() else Modifier)
-                .padding(horizontal = horizontalPadding, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(
-                text = "Thư viện cá nhân",
-                style = if (isTv) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall,
-                color = CinemaColors.TextPrimary,
-                fontWeight = FontWeight.ExtraBold,
-            )
-
-            // Segmented Pills
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(CinemaColors.SurfaceCard)
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                LibraryTabPill(
-                    label = "Yêu thích",
-                    count = favorites.size,
-                    isSelected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                )
-                LibraryTabPill(
-                    label = "Lịch sử xem",
-                    count = history.size,
-                    isSelected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
-                )
+    val continuing = history.filter { it.durationMs <= 0L || it.positionMs.toDouble() / it.durationMs < .95 }
+    var selectedTab by rememberSaveable { mutableIntStateOf(if (continuing.isEmpty()) 1 else 0) }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().background(CinemaColors.Paper).statusBarsPadding()) {
+        Text("Thư viện", modifier = Modifier.padding(18.dp), style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.ExtraBold, color = CinemaColors.Ink)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            listOf("Xem tiếp", "Đã lưu", "Lịch sử").forEachIndexed { index, title ->
+                val selected = index == selectedTab
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    TextButton(onClick = { selectedTab = index }, modifier = Modifier.fillMaxWidth(),
+                        contentPadding = PaddingValues(horizontal = 2.dp)) {
+                        Text(title, color = if (selected) CinemaColors.Primary else CinemaColors.TextSecondary,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold)
+                    }
+                    Box(Modifier.fillMaxWidth().height(2.dp)
+                        .background(if (selected) CinemaColors.Primary else CinemaColors.BorderSubtle))
+                }
             }
         }
-
-        // Tab Content
-        if (selectedTab == 0) {
-            if (favorites.isEmpty()) {
-                EmptyView(
-                    message = "Chưa có phim trong danh sách yêu thích.\nNhấn nút ♥ trên bất kỳ trang chi tiết phim nào để lưu lại.",
-                    actionLabel = "Khám phá phim ngay",
-                    onAction = onExploreClick,
-                )
-            } else {
-                MovieGrid(
-                    movies = favorites.map { it.toMovie() },
-                    onMovieClick = { movie -> onMovieClick(movie.slug) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        } else {
-            if (history.isEmpty()) {
-                EmptyView(
-                    message = "Chưa có lịch sử xem phim.\nNhững bộ phim bạn đã xem sẽ tự động lưu tại đây.",
-                    actionLabel = "Bắt đầu xem phim",
-                    onAction = onExploreClick,
-                )
-            } else {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = horizontalPadding, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.End,
-                    ) {
-                        TextButton(onClick = viewModel::clearHistory) {
-                            Icon(
-                                imageVector = Icons.Default.DeleteOutline,
-                                contentDescription = null,
-                                tint = CinemaColors.TextMuted,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = "Xoá toàn bộ lịch sử",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = CinemaColors.TextMuted,
-                            )
-                        }
+        val entries = if (selectedTab == 0) continuing else history
+        when {
+            selectedTab == 1 && favorites.isNotEmpty() -> MovieGrid(
+                movies = favorites.map { it.toMovie() },
+                onMovieClick = { onMovieClick(it.slug) },
+                modifier = Modifier.weight(1f),
+            )
+            selectedTab == 1 || entries.isEmpty() -> EmptyView(
+                message = when (selectedTab) {
+                    0 -> "Bạn chưa có phim đang xem dở."
+                    1 -> "Nhấn Lưu phim trên trang chủ để thêm phim vào thư viện."
+                    else -> "Lịch sử xem đang trống."
+                },
+                actionLabel = "Khám phá phim",
+                onAction = onExploreClick,
+            )
+            else -> {
+                if (selectedTab == 2) {
+                    TextButton(onClick = { confirmClear = true }, modifier = Modifier.align(Alignment.End)) {
+                        Text("Xóa lịch sử")
                     }
-
-                    LazyColumn(
-                        contentPadding = PaddingValues(
-                            start = horizontalPadding,
-                            end = horizontalPadding,
-                            bottom = if (isTv) 32.dp else 80.dp,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        items(
-                            items = history,
-                            key = { "${it.slug}-${it.serverIndex}-${it.episodeIndex}" },
-                        ) { entry ->
-                            HistoryCard(entry = entry, onClick = { onWatchClick(entry) })
-                        }
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 108.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    items(entries, key = { it.slug }) { entry ->
+                        WatchTicket(entry, { onWatchClick(entry) }, Modifier.fillMaxWidth())
                     }
                 }
             }
         }
+    }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Xóa lịch sử xem?") },
+            text = { Text("Danh sách phim đã lưu vẫn được giữ lại.") },
+            confirmButton = {
+                TextButton(onClick = { confirmClear = false; viewModel.clearHistory() }) { Text("Xóa lịch sử") }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Hủy") } },
+        )
     }
 }
 
@@ -423,137 +366,5 @@ private fun TvLibraryHistoryCard(entry: WatchEntry, onClick: () -> Unit, modifie
             }
         }
         Text(if (duration > 0L && position.toDouble() / duration >= 0.95) "Đã xem" else "Xem tiếp", fontSize = 16.sp, color = CinemaColors.TextSecondary)
-    }
-}
-
-@Composable
-private fun LibraryTabPill(
-    label: String,
-    count: Int,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (isSelected) CinemaColors.Primary else Color.Transparent)
-            .cinemaFocusable(onClick = onClick, shape = RoundedCornerShape(8.dp))
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isSelected) Color.White else CinemaColors.TextSecondary,
-                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            )
-            Box(
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(
-                        if (isSelected) Color.White.copy(alpha = 0.25f)
-                        else CinemaColors.SurfaceElevated,
-                    )
-                    .padding(horizontal = 6.dp, vertical = 1.dp),
-            ) {
-                Text(
-                    text = count.toString(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                    color = if (isSelected) Color.White else CinemaColors.TextMuted,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HistoryCard(
-    entry: WatchEntry,
-    onClick: () -> Unit,
-) {
-    val cardShape = RoundedCornerShape(12.dp)
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(cardShape)
-            .background(CinemaColors.SurfaceCard)
-            .border(1.dp, CinemaColors.BorderSubtle, cardShape)
-            .cinemaFocusable(onClick = onClick, shape = cardShape, scaleFocused = 1.03f)
-            .padding(10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier
-                .width(64.dp)
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(CinemaColors.SurfaceElevated),
-            contentAlignment = Alignment.Center,
-        ) {
-            AsyncImage(
-                model = entry.posterUrl,
-                contentDescription = entry.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.65f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
-                    contentDescription = null,
-                    tint = CinemaColors.Primary,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = entry.name,
-                style = MaterialTheme.typography.titleSmall,
-                color = CinemaColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(CinemaColors.Primary.copy(alpha = 0.15f))
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = entry.episodeName.ifBlank { "Tập ${entry.episodeIndex + 1}" },
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        color = CinemaColors.Primary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Text(
-                    text = entry.serverName.ifBlank { "Đã lưu vị trí" },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = CinemaColors.TextMuted,
-                )
-            }
-        }
     }
 }

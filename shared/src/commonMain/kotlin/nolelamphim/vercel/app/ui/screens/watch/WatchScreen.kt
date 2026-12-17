@@ -147,7 +147,7 @@ fun WatchScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(CinemaColors.Background),
+            .background(CinemaColors.TvBackground),
     ) {
         when (val s = state) {
             WatchUiState.Loading -> {
@@ -248,7 +248,7 @@ private fun MobileWatchLayout(
     val gestureScope = rememberCoroutineScope()
     fun triggerSeek(delta: Long, isForward: Boolean) {
         seekDelta = delta
-        seekFeedbackText = if (isForward) "+10s »" else "« 10s"
+        seekFeedbackText = if (isForward) "Tới 10 giây" else "Lùi 10 giây"
         seekFeedbackSide = if (isForward) Alignment.CenterEnd else Alignment.CenterStart
         gestureScope.launch {
             delay(650)
@@ -780,7 +780,7 @@ private fun MobileWatchLayout(
                                         modifier = Modifier
                                             .size(6.dp)
                                             .clip(CircleShape)
-                                            .background(CinemaColors.GreenBadge),
+                                            .background(CinemaColors.TvPosterBg),
                                     )
                                     Text(
                                         text = state.movie.servers.getOrNull(state.currentServerIndex)?.name?.ifBlank { "VIP Server" }
@@ -831,7 +831,7 @@ private fun MobileWatchLayout(
                     Text(
                         text = state.movieName,
                         style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp),
-                        color = CinemaColors.TextPrimary,
+                        color = CinemaColors.TvWhite,
                         fontWeight = FontWeight.Black,
                     )
 
@@ -856,7 +856,7 @@ private fun MobileWatchLayout(
 
                         if (state.movie.rating > 0) {
                             Text(
-                                text = "★ ${((state.movie.rating * 10).toInt() / 10.0)}",
+                                text = "Điểm ${((state.movie.rating * 10).toInt() / 10.0)}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = CinemaColors.Gold,
                                 fontWeight = FontWeight.Bold,
@@ -867,7 +867,7 @@ private fun MobileWatchLayout(
                             Text(
                                 text = "•  $it",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = CinemaColors.TextSecondary,
+                                color = CinemaColors.TvMuted,
                             )
                         }
 
@@ -875,7 +875,7 @@ private fun MobileWatchLayout(
                             Text(
                                 text = "•  $it",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = CinemaColors.BlueBadge,
+                                color = CinemaColors.TvMuted,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -924,8 +924,8 @@ private fun MobileWatchLayout(
                         modifier = Modifier
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.SurfaceCard)
-                            .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp))
+                            .background(CinemaColors.TvSurface)
+                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
                             .bounceClick(onClick = { isFullscreen = true })
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
@@ -955,8 +955,8 @@ private fun MobileWatchLayout(
                             modifier = Modifier
                                 .height(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(CinemaColors.SurfaceCard)
-                                .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp))
+                                .background(CinemaColors.TvSurface)
+                                .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
                                 .bounceClick(onClick = {
                                     onMinimize(
                                         MiniPlayerData(
@@ -1000,8 +1000,8 @@ private fun MobileWatchLayout(
                         modifier = Modifier
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.SurfaceCard)
-                            .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp))
+                            .background(CinemaColors.TvSurface)
+                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
                             .bounceClick(onClick = onToggleFavorite)
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
@@ -1030,8 +1030,8 @@ private fun MobileWatchLayout(
                         modifier = Modifier
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.SurfaceCard)
-                            .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp))
+                            .background(CinemaColors.TvSurface)
+                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
                             .bounceClick(onClick = { isSettingsOpen = true })
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
@@ -1060,8 +1060,8 @@ private fun MobileWatchLayout(
                         modifier = Modifier
                             .height(44.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(CinemaColors.SurfaceCard)
-                            .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp))
+                            .background(CinemaColors.TvSurface)
+                            .border(1.dp, CinemaColors.TvLine, RoundedCornerShape(12.dp))
                             .bounceClick(onClick = { onShowMessage("Đã sao chép liên kết phim!") })
                             .padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center,
@@ -1101,7 +1101,7 @@ private fun MobileWatchLayout(
                             Text(
                                 text = "Danh sách tập",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = CinemaColors.TextPrimary,
+                                color = CinemaColors.TvWhite,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -1110,7 +1110,7 @@ private fun MobileWatchLayout(
                         Text(
                             text = "$totalEpisodes tập",
                             style = MaterialTheme.typography.labelSmall,
-                            color = CinemaColors.TextMuted,
+                            color = CinemaColors.TvMuted,
                         )
                     }
 
@@ -1125,10 +1125,10 @@ private fun MobileWatchLayout(
                                 Box(
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (isSelected) CinemaColors.Primary else CinemaColors.SurfaceElevated)
+                                        .background(if (isSelected) CinemaColors.Primary else CinemaColors.TvPosterBg)
                                         .border(
                                             1.dp,
-                                            if (isSelected) CinemaColors.Primary else CinemaColors.BorderSubtle,
+                                            if (isSelected) CinemaColors.Primary else CinemaColors.TvLine,
                                             RoundedCornerShape(8.dp),
                                         )
                                         .bounceClick { selectedServerIdx = idx }
@@ -1137,7 +1137,7 @@ private fun MobileWatchLayout(
                                     Text(
                                         text = srv.name.ifBlank { "Nguồn ${idx + 1}" },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) Color.White else CinemaColors.TextSecondary,
+                                        color = if (isSelected) Color.White else CinemaColors.TvMuted,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                     )
                                 }
@@ -1175,20 +1175,20 @@ private fun MobileWatchLayout(
                         Text(
                             text = "Nội dung phim",
                             style = MaterialTheme.typography.titleSmall,
-                            color = CinemaColors.TextPrimary,
+                            color = CinemaColors.TvWhite,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
                             text = state.movie.description,
                             style = MaterialTheme.typography.bodySmall,
-                            color = CinemaColors.TextSecondary,
+                            color = CinemaColors.TvMuted,
                             lineHeight = 20.sp,
                             maxLines = if (isDescriptionExpanded) Int.MAX_VALUE else 3,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.animateContentSize(),
                         )
                         Text(
-                            text = if (isDescriptionExpanded) "Thu gọn ▲" else "Xem thêm ▼",
+                            text = if (isDescriptionExpanded) "Thu gọn" else "Xem thêm",
                             style = MaterialTheme.typography.labelSmall,
                             color = CinemaColors.Primary,
                             fontWeight = FontWeight.Bold,
@@ -1263,10 +1263,10 @@ private fun InPlayerEpisodeGrid(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isActive) CinemaColors.Primary else CinemaColors.SurfaceCard)
+                        .background(if (isActive) CinemaColors.Primary else CinemaColors.TvSurface)
                         .border(
                             1.dp,
-                            if (isActive) CinemaColors.Primary else CinemaColors.BorderSubtle,
+                            if (isActive) CinemaColors.Primary else CinemaColors.TvLine,
                             RoundedCornerShape(8.dp),
                         )
                         .bounceClick { onSelectEpisode(epIdx) }
@@ -1288,7 +1288,7 @@ private fun InPlayerEpisodeGrid(
                         Text(
                             text = displayLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isActive) Color.White else CinemaColors.TextPrimary,
+                            color = if (isActive) Color.White else CinemaColors.TvWhite,
                             fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
                         )
                     }
@@ -1309,10 +1309,10 @@ private fun InPlayerEpisodeGrid(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isActive) CinemaColors.Primary else CinemaColors.SurfaceCard)
+                        .background(if (isActive) CinemaColors.Primary else CinemaColors.TvSurface)
                         .border(
                             1.dp,
-                            if (isActive) CinemaColors.Primary else CinemaColors.BorderSubtle,
+                            if (isActive) CinemaColors.Primary else CinemaColors.TvLine,
                             RoundedCornerShape(8.dp),
                         )
                         .bounceClick { onSelectEpisode(epIdx) }
@@ -1334,7 +1334,7 @@ private fun InPlayerEpisodeGrid(
                         Text(
                             text = displayLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = if (isActive) Color.White else CinemaColors.TextPrimary,
+                            color = if (isActive) Color.White else CinemaColors.TvWhite,
                             fontWeight = if (isActive) FontWeight.ExtraBold else FontWeight.Medium,
                         )
                     }
@@ -1360,7 +1360,7 @@ private fun TvEpisodeDrawerSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xF70E0E16))
+            .background(CinemaColors.TvBackground)
             .border(1.dp, Color.White.copy(alpha = 0.12f))
             .padding(vertical = 20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1394,7 +1394,7 @@ private fun TvEpisodeDrawerSheet(
                 Text(
                     text = "(${episodes.size} tập)",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = CinemaColors.TextMuted,
+                    color = CinemaColors.TvMuted,
                 )
             }
 
@@ -1439,7 +1439,7 @@ private fun TvEpisodeDrawerSheet(
                         )
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                 ) {
-                    Text("Đóng ✕", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    Text("Đóng", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1461,8 +1461,8 @@ private fun TvEpisodeDrawerSheet(
                         .height(95.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (isActive) CinemaColors.PrimaryContainer
-                            else Color(0xFF161622),
+                            if (isActive) CinemaColors.TvSurface
+                            else CinemaColors.TvPosterBg,
                         )
                         .border(
                             width = if (isActive) 2.dp else 1.dp,
@@ -1512,7 +1512,7 @@ private fun TvEpisodeDrawerSheet(
                         Text(
                             text = movie.name,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = CinemaColors.TextMuted,
+                            color = CinemaColors.TvMuted,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1545,7 +1545,7 @@ private fun PlayerQuickSettingsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(Color(0xFF13131D))
+                .background(CinemaColors.TvSurface)
                 .border(
                     width = 1.dp,
                     color = Color.White.copy(alpha = 0.15f),
@@ -1601,7 +1601,7 @@ private fun PlayerQuickSettingsSheet(
                 Text(
                     text = "TỐC ĐỘ PHÁT",
                     style = MaterialTheme.typography.labelSmall,
-                    color = CinemaColors.TextMuted,
+                    color = CinemaColors.TvMuted,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                 )
@@ -1644,7 +1644,7 @@ private fun PlayerQuickSettingsSheet(
                 Text(
                     text = "TỈ LỆ KHUNG HÌNH",
                     style = MaterialTheme.typography.labelSmall,
-                    color = CinemaColors.TextMuted,
+                    color = CinemaColors.TvMuted,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.5.sp,
                 )
@@ -1686,7 +1686,7 @@ private fun PlayerQuickSettingsSheet(
                     Text(
                         text = "MÁY CHỦ PHÁT (CHUYỂN NHANH)",
                         style = MaterialTheme.typography.labelSmall,
-                        color = CinemaColors.TextMuted,
+                        color = CinemaColors.TvMuted,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 0.5.sp,
                     )

@@ -96,7 +96,7 @@ fun CatalogScreen(
                     Icon(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Quay lại",
-                        tint = Color.White,
+                        tint = CinemaColors.TextPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                 }

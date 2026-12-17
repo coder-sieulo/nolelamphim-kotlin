@@ -1,16 +1,13 @@
 package nolelamphim.vercel.app.ui.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -19,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
@@ -42,7 +38,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +58,7 @@ fun ContinueWatchingRow(
     rowFocusRequester: FocusRequester? = null,
     onRowFocused: (() -> Unit)? = null,
     onRowReady: (() -> Unit)? = null,
+    onLibrary: (() -> Unit)? = null,
 ) {
     if (entries.isEmpty()) return
 
@@ -71,169 +67,20 @@ fun ContinueWatchingRow(
         TvContinueWatchingRow(entries, onEntryClick, modifier, rowFocusRequester, onRowFocused, onRowReady)
         return
     }
-    val listState = rememberLazyListState()
-    val cardWidth = if (isTv) 240.dp else 190.dp
-    val horizontalPadding = if (isTv) 24.dp else 16.dp
-    val cardShape = RoundedCornerShape(12.dp)
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(if (isTv) 21.dp else 18.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isTv) CinemaColors.TvOrange else CinemaColors.Primary),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = "Tiếp tục xem",
-                style = MaterialTheme.typography.titleMedium,
-                color = CinemaColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            if (isTv) {
-                Text(
-                    text = "Xem tiếp tập dở",
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    color = Color(0xFF96949A),
-                )
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Xem tiếp", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium,
+                color = CinemaColors.Ink)
+            if (onLibrary != null) androidx.compose.material3.TextButton(onClick = onLibrary) {
+                Text("Thư viện")
             }
         }
-
-        LazyRow(
-            state = listState,
-            contentPadding = PaddingValues(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) 16.dp else 12.dp),
-        ) {
-            items(
-                items = entries,
-                key = { "${it.slug}-${it.serverIndex}-${it.episodeIndex}" },
-            ) { entry ->
-                Column(
-                    modifier = Modifier
-                        .width(cardWidth)
-                        .cinemaFocusable(
-                            onClick = { onEntryClick(entry) },
-                            shape = cardShape,
-                            scaleFocused = 1.05f,
-                            focusedBorderColor = if (isTv) CinemaColors.TvOrangeHighlight else CinemaColors.Primary,
-                        ),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .clip(cardShape)
-                            .background(CinemaColors.SurfaceCard)
-                            .then(
-                                if (isTv) Modifier.border(
-                                    1.dp,
-                                    Color.White.copy(alpha = 0.12f),
-                                    cardShape,
-                                ) else Modifier
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        AsyncImage(
-                            model = entry.posterUrl,
-                            contentDescription = entry.name,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-
-                        // Subtle left-to-right cinema gradient overlay matching cinefy-tv mockup
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    androidx.compose.ui.graphics.Brush.horizontalGradient(
-                                        listOf(
-                                            Color(0xE608090C),
-                                            Color(0x6608090C),
-                                            Color.Transparent,
-                                        ),
-                                    ),
-                                ),
-                        )
-
-                        // Play circle icon
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(Color.Black.copy(alpha = 0.65f)),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Phát",
-                                tint = if (isTv) CinemaColors.TvOrange else CinemaColors.Primary,
-                                modifier = Modifier.size(24.dp),
-                            )
-                        }
-
-                        // Episode badge on bottom left
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(8.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.75f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp),
-                        ) {
-                            Text(
-                                text = entry.episodeName.ifBlank { "Tập ${entry.episodeIndex + 1}" },
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = CinemaColors.TextPrimary,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-
-                        // Unknown duration has no meaningful progress fraction.
-                        if (entry.durationMs > 0L) Box(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .fillMaxWidth()
-                                .height(3.5.dp)
-                                .background(Color.White.copy(alpha = 0.25f)),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth((entry.positionMs.toDouble() / entry.durationMs).toFloat().coerceIn(0f, 1f))
-                                    .height(3.5.dp)
-                                    .background(if (isTv) CinemaColors.TvOrange else CinemaColors.Primary),
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Text(
-                        text = entry.name,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = CinemaColors.TextPrimary,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        text = entry.serverName.ifBlank { "Đang xem dở" },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = CinemaColors.TextMuted,
-                        maxLines = 1,
-                    )
-                }
+        LazyRow(contentPadding = PaddingValues(horizontal = 18.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(entries, key = { it.slug }) { entry ->
+                WatchTicket(entry, { onEntryClick(entry) }, Modifier.fillParentMaxWidth())
             }
         }
     }
-
 }
 
 @Composable
@@ -264,7 +111,7 @@ private fun TvContinueWatchingRow(
     Column(modifier = modifier.fillMaxWidth()
         .onFocusChanged { if (it.hasFocus) onRowFocused?.invoke() }.focusGroup()) {
         Text(
-            text = "Tiếp tục xem",
+            text = "Xem tiếp",
             style = MaterialTheme.typography.titleLarge.copy(fontSize = 22.sp),
             color = CinemaColors.TvWhite,
             fontWeight = FontWeight.SemiBold,
@@ -282,7 +129,7 @@ private fun TvContinueWatchingRow(
                     onClick = { onEntryClick(entry) },
                     onFocusChanged = { focused -> if (focused) focusedSlug = entry.slug },
                     modifier = Modifier
-                        .width(264.dp)
+                        .width(340.dp)
                         .then(if (entry.slug == restoreSlug) Modifier.focusRequester(fallbackRequester) else Modifier),
                 )
             }
@@ -298,7 +145,18 @@ fun TvContinueWatchingCard(
     modifier: Modifier = Modifier,
     onFocusChanged: ((Boolean) -> Unit)? = null,
 ) {
-    val shape = RoundedCornerShape(8.dp)
+    WatchTicket(entry, onClick, modifier, onFocusChanged)
+}
+
+@Composable
+fun WatchTicket(
+    entry: WatchEntry,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
+) {
+    val tv = LocalIsTv.current
+    val shape = RoundedCornerShape(5.dp)
     val position = entry.positionMs.coerceAtLeast(0L)
     val progress = if (entry.durationMs > 0L) {
         (position.toDouble() / entry.durationMs).toFloat().coerceIn(0f, 1f)
@@ -317,59 +175,33 @@ fun TvContinueWatchingCard(
         position > 0L -> "Đã xem ${position / 60_000L}:${((position / 1000L) % 60L).toString().padStart(2, '0')}"
         else -> "Xem tiếp"
     }
-    Column(
-        modifier = modifier
-            .cinemaFocusable(
-                onClick = onClick,
-                shape = shape,
-                scaleFocused = 1f,
-                focusedBorderColor = CinemaColors.TvWhite,
-                onFocusChanged = onFocusChanged,
-            )
-            .padding(4.dp),
+    val action = if (tv) Modifier.cinemaFocusable(
+        onClick = onClick, shape = shape, scaleFocused = 1f, onFocusChanged = onFocusChanged,
+    ) else Modifier.clickable(onClick = onClick)
+    Row(
+        modifier.then(action).clip(shape).background(if (tv) CinemaColors.TvPosterBg else CinemaColors.Ink),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(shape)
-                .background(CinemaColors.TvPosterBg),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(entry.name.take(1), style = MaterialTheme.typography.headlineMedium, color = CinemaColors.TvMuted)
-            AsyncImage(
-                model = entry.posterUrl,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
+        AsyncImage(model = entry.posterUrl, contentDescription = null, contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxWidth(.32f).height(if (tv) 120.dp else 104.dp))
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("$episode · $progressLabel", color = CinemaColors.Amber,
+                style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(entry.name, color = CinemaColors.Paper, style = MaterialTheme.typography.titleMedium,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (progress != null) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .height(4.dp)
-                        .background(Color.Black.copy(alpha = 0.65f)),
-                ) {
-                    Box(Modifier.fillMaxWidth(progress).height(4.dp).background(CinemaColors.TvOrange))
+                Box(Modifier.fillMaxWidth().height(4.dp).background(CinemaColors.TvLine)) {
+                    Box(Modifier.fillMaxWidth(progress).height(4.dp).background(CinemaColors.Amber))
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = entry.name,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp, lineHeight = 23.sp),
-            color = CinemaColors.TvWhite,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            text = "$episode · $progressLabel",
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 14.sp, lineHeight = 21.sp),
-            color = CinemaColors.TvMuted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (!tv) {
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                repeat(9) { Box(Modifier.width(1.dp).height(4.dp).background(CinemaColors.TvMuted)) }
+            }
+            Icon(Icons.Default.PlayArrow, null, tint = CinemaColors.Amber,
+                modifier = Modifier.padding(horizontal = 10.dp).size(24.dp))
+        }
     }
 }

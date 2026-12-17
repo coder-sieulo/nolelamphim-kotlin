@@ -235,7 +235,7 @@ private fun DetailContent(
                             modifier = Modifier.animateContentSize(),
                         )
                         Text(
-                            text = if (isDescriptionExpanded) "Thu gọn ▲" else "Xem thêm ▼",
+                            text = if (isDescriptionExpanded) "Thu gọn" else "Xem thêm",
                             style = MaterialTheme.typography.labelSmall,
                             color = CinemaColors.Primary,
                             fontWeight = FontWeight.Bold,
@@ -308,10 +308,10 @@ private fun StickyPlayBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFA111118))
+            .background(CinemaColors.Paper)
             .drawBehind {
                 drawLine(
-                    color = Color.White.copy(alpha = 0.12f),
+                    color = CinemaColors.BorderSubtle,
                     start = Offset(0f, 0f),
                     end = Offset(size.width, 0f),
                     strokeWidth = 1.dp.toPx(),
@@ -385,110 +385,111 @@ private fun MobileDetailHeader(
     onToggleFavorite: () -> Unit,
     onShowMessage: (String) -> Unit,
 ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(440.dp),
-    ) {
-        // Backdrop poster with deep cinematic fade
-        AsyncImage(
-            model = movie.posterUrl,
-            contentDescription = movie.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-
-        // Gradient blend (Top vignette + bottom cinema dark)
+    Column(Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Black.copy(alpha = 0.8f),
-                        0.22f to Color.Transparent,
-                        0.5f to Color.Black.copy(alpha = 0.5f),
-                        0.8f to CinemaColors.Background.copy(alpha = 0.95f),
-                        1f to CinemaColors.Background,
-                    ),
-                ),
-        )
-
-        // Top action bar (Frosted Glass Back + Share + Favorite)
-        Row(
-            modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+                .height(292.dp),
         ) {
+            // Backdrop poster with deep cinematic fade
+            AsyncImage(
+                model = movie.posterUrl,
+                contentDescription = movie.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+
+            // Gradient blend (Blend the still into the paper surface)
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.6f))
-                    .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-                    .bounceClick(onClick = onBack),
-                contentAlignment = Alignment.Center,
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.Black.copy(alpha = 0.8f),
+                            0.22f to Color.Transparent,
+                            0.7f to Color.Transparent,
+                            0.9f to CinemaColors.Background.copy(alpha = 0.28f),
+                            1f to CinemaColors.Background,
+                        ),
+                    ),
+            )
+
+            // Top action bar (Frosted Glass Back + Share + Favorite)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Quay lại",
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Share button
                 Box(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.6f))
                         .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-                        .bounceClick(onClick = { onShowMessage("Đã sao chép liên kết phim!") }),
+                        .bounceClick(onClick = onBack),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = "Chia sẻ",
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Quay lại",
                         tint = Color.White,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-
-                // Favorite button
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
-                        .bounceClick(onClick = onToggleFavorite),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = "Yêu thích",
-                        tint = if (isFavorite) CinemaColors.Primary else Color.White,
                         modifier = Modifier.size(22.dp),
                     )
                 }
-            }
-        }
 
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // Share button
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                            .bounceClick(onClick = { onShowMessage("Đã sao chép liên kết phim!") }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = "Chia sẻ",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+
+                    // Favorite button
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color.Black.copy(alpha = 0.6f))
+                            .border(1.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                            .bounceClick(onClick = onToggleFavorite),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = "Yêu thích",
+                            tint = if (isFavorite) CinemaColors.Primary else Color.White,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
+            }
+
+        }
         // Bottom title, badges & action row
         Column(
             modifier = Modifier
-                .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(
                 text = movie.name,
-                style = MaterialTheme.typography.headlineMedium.copy(fontSize = 24.sp),
+                style = MaterialTheme.typography.headlineLarge,
                 color = CinemaColors.TextPrimary,
                 fontWeight = FontWeight.Black,
                 maxLines = 2,
@@ -515,11 +516,8 @@ private fun MobileDetailHeader(
                     containerColor = CinemaColors.Primary,
                     contentColor = Color.White,
                 ),
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .bounceClick(onClick = onPlayFirst),
+                shape = RoundedCornerShape(5.dp),
+                modifier = Modifier.fillMaxWidth().height(52.dp),
             ) {
                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(24.dp))
                 Spacer(Modifier.width(8.dp))
@@ -540,26 +538,26 @@ private fun MobileDetailHeader(
             ) {
                 QuickActionItem(
                     icon = if (isFavorite) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
-                    label = if (isFavorite) "Đã lưu" else "Yêu thích",
-                    tint = if (isFavorite) CinemaColors.Primary else Color.White,
+                    label = if (isFavorite) "Đã lưu" else "Lưu phim",
+                    tint = if (isFavorite) CinemaColors.Primary else CinemaColors.Ink,
                     onClick = onToggleFavorite,
                 )
                 QuickActionItem(
                     icon = Icons.Default.Star,
                     label = if (movie.rating > 0) "${((movie.rating * 10).toInt() / 10.0)}" else "Đánh giá",
-                    tint = CinemaColors.Gold,
+                    tint = CinemaColors.Primary,
                     onClick = { onShowMessage("Điểm IMDb: ${movie.rating}/10") },
                 )
                 QuickActionItem(
                     icon = Icons.Default.Share,
                     label = "Chia sẻ",
-                    tint = Color.White,
+                    tint = CinemaColors.Ink,
                     onClick = { onShowMessage("Đã sao chép liên kết!") },
                 )
                 QuickActionItem(
                     icon = Icons.Default.CloudDownload,
                     label = "Tải về",
-                    tint = Color.White,
+                    tint = CinemaColors.Ink,
                     onClick = { onShowMessage("Chức năng tải về đang phát triển") },
                 )
             }
@@ -771,7 +769,7 @@ private fun BadgeRow(movie: MovieDetail) {
     ) {
         if (movie.rating > 0) {
             PillBadge(
-                text = "★ ${((movie.rating * 10).toInt() / 10.0)}",
+                text = "Điểm ${((movie.rating * 10).toInt() / 10.0)}",
                 bgColor = Color(0xE61E1B18),
                 textColor = CinemaColors.Gold,
                 borderColor = CinemaColors.Gold.copy(alpha = 0.35f),
@@ -810,9 +808,9 @@ private fun BadgeRow(movie: MovieDetail) {
 @Composable
 private fun PillBadge(
     text: String,
-    bgColor: Color = Color.White.copy(alpha = 0.08f),
+    bgColor: Color = CinemaColors.SurfaceElevated,
     textColor: Color = CinemaColors.TextPrimary,
-    borderColor: Color = Color.White.copy(alpha = 0.15f),
+    borderColor: Color = CinemaColors.BorderSubtle,
     isBold: Boolean = false,
 ) {
     Box(

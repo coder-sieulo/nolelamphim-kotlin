@@ -40,8 +40,8 @@ fun Modifier.cinemaFocusable(
     shape: Shape = RoundedCornerShape(10.dp),
     scaleFocused: Float = 1.05f,
     borderWidth: Dp = 2.dp,
-    focusedBorderColor: Color = Color(0xFFFFB16D),
-    focusedGlowColor: Color = Color(0x66FF812B),
+    focusedBorderColor: Color = CinemaColors.BorderFocus,
+    focusedGlowColor: Color = CinemaColors.Primary.copy(alpha = 0.25f),
     enabled: Boolean = true,
     onFocusChanged: ((Boolean) -> Unit)? = null,
 ): Modifier {
@@ -61,10 +61,9 @@ fun Modifier.cinemaFocusable(
         label = "cinema-focus-scale",
     )
 
-    val focusColor = if (isTv && focusedBorderColor == Color(0xFFFFB16D)) CinemaColors.TvWhite else focusedBorderColor
     val effectiveBorderColor = when {
         !enabled -> Color.Transparent
-        isFocused -> focusColor
+        isFocused -> focusedBorderColor
         isTv -> Color.Transparent
         else -> Color.White.copy(alpha = 0.08f)
     }

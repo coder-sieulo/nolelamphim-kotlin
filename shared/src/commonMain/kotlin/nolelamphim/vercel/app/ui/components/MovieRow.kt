@@ -183,7 +183,7 @@ fun TopRankingRow(
                     .width(4.dp)
                     .height(if (isTv) 21.dp else 18.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (isTv) CinemaColors.TvOrange else Color(0xFFEF4444)),
+                    .background(if (isTv) CinemaColors.TvOrange else CinemaColors.Primary),
             )
             Spacer(Modifier.width(10.dp))
             Text(
@@ -196,13 +196,13 @@ fun TopRankingRow(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFFEF4444).copy(alpha = 0.15f))
+                    .background(CinemaColors.Primary.copy(alpha = 0.15f))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
                 Text(
                     text = "TOP 10",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFEF4444),
+                    color = CinemaColors.Primary,
                     fontWeight = FontWeight.Black,
                     letterSpacing = 0.5.sp,
                 )
@@ -240,7 +240,7 @@ private fun TopRankingItem(
     var isCardFocused by remember { mutableStateOf(false) }
 
     val rankFrontColor by animateColorAsState(
-        targetValue = if (isCardFocused) Color(0xFFFF2E2E) else Color(0xFFE2E8F0).copy(alpha = 0.38f),
+        targetValue = if (isCardFocused) CinemaColors.Primary else CinemaColors.Paper,
         animationSpec = tween(durationMillis = 220),
         label = "rank-front-color",
     )
@@ -478,7 +478,7 @@ private fun TvPosterRow(
                             onClick = onSeeAll,
                             shape = RoundedCornerShape(8.dp),
                             scaleFocused = 1f,
-                            focusedBorderColor = CinemaColors.TvWhite,
+                            focusedBorderColor = CinemaColors.Amber,
                         )
                         .padding(horizontal = 12.dp, vertical = 12.dp),
                 )

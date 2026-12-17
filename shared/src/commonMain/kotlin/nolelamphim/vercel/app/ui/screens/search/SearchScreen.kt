@@ -173,7 +173,6 @@ fun SearchScreen(
                                         onClick = { viewModel.submitSearch() },
                                         shape = RoundedCornerShape(8.dp),
                                     )
-                                    .clickable { viewModel.submitSearch() }
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -533,7 +532,7 @@ private fun RecentSearchesView(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .background(CinemaColors.SurfaceElevated)
-                        .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
+                        .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(8.dp))
                         .cinemaFocusable(
                             onClick = { onQueryClick(tag) },
                             shape = RoundedCornerShape(8.dp),

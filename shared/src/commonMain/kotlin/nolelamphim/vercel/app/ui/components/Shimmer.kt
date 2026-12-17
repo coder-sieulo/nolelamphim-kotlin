@@ -40,8 +40,8 @@ import nolelamphim.vercel.app.ui.theme.LocalIsTv
 @Composable
 fun Modifier.shimmerEffect(
     shape: Shape = RoundedCornerShape(8.dp),
-    baseColor: Color = Color(0xFF181822),
-    highlightColor: Color = Color(0xFF2B2B3A),
+    baseColor: Color = CinemaColors.SurfaceElevated,
+    highlightColor: Color = CinemaColors.Surface,
 ): Modifier {
     if (LocalIsTv.current) return this.clip(shape).background(baseColor)
     val transition = rememberInfiniteTransition(label = "shimmer-transition")

@@ -38,14 +38,15 @@ fun TvActionButton(
     val shape = RoundedCornerShape(8.dp)
     val background = when {
         primary -> CinemaColors.TvOrange
-        selected -> Color(0xFF364253)
+        selected -> CinemaColors.TvPosterBg
         else -> CinemaColors.TvSurface
     }
     val foreground = if (primary) Color(0xFF211108) else CinemaColors.TvWhite
     Row(
         modifier = modifier
             .semantics(mergeDescendants = true) { role = Role.Button; if (!enabled) disabled() }
-            .cinemaFocusable(onClick = onClick, shape = shape, enabled = enabled)
+            .cinemaFocusable(onClick = onClick, shape = shape, enabled = enabled,
+                focusedBorderColor = if (primary) CinemaColors.Paper else CinemaColors.Amber)
             .clip(shape)
             .background(background.copy(alpha = if (enabled) 1f else .4f))
             .defaultMinSize(minHeight = 46.dp)

@@ -1,5 +1,6 @@
 package nolelamphim.vercel.app.navigation
 
+import nolelamphim.vercel.app.di.AppContainer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -145,6 +146,11 @@ fun AppNavHost() {
                 ) {
                     composable(Routes.HOME) {
                         HomeScreen(
+                            onPlay = { movie ->
+                                val saved = AppContainer.localLibrary.history.value.firstOrNull { it.slug == movie.slug }
+                                navController.navigate(Routes.watch(movie.slug, saved?.serverIndex ?: 0, saved?.episodeIndex ?: 0))
+                            },
+                            onLibrary = { navController.navigate(Routes.LIBRARY) { launchSingleTop = true } },
                             onMovieClick = { movie ->
                                 navController.navigate(Routes.detail(movie.slug))
                             },
@@ -459,21 +465,21 @@ private fun MobileBottomNav(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xF7101016)),
+            .background(CinemaColors.Paper),
     ) {
         // Thin top divider line
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(0.5.dp)
-                .background(Color.White.copy(alpha = 0.12f)),
+                .background(CinemaColors.BorderSubtle),
         )
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .height(54.dp),
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MobileNavItem(
@@ -517,7 +523,7 @@ private fun MobileNavItem(
     modifier: Modifier = Modifier,
 ) {
     val activeColor by animateColorAsState(
-        targetValue = if (isSelected) CinemaColors.Primary else Color(0xFF8E8E98),
+        targetValue = if (isSelected) CinemaColors.Primary else CinemaColors.Ink,
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "nav-item-color",
     )
@@ -528,20 +534,23 @@ private fun MobileNavItem(
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
+        if (isSelected) {
+            Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(3.dp).background(activeColor))
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = null,
                 tint = activeColor,
                 modifier = Modifier.size(22.dp),
             )
             Spacer(Modifier.height(3.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp),
                 color = activeColor,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,

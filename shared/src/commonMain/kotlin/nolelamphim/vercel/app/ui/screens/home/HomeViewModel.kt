@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import nolelamphim.vercel.app.model.Movie
 import nolelamphim.vercel.app.data.MovieRepository
 import nolelamphim.vercel.app.data.local.LocalLibrary
 import nolelamphim.vercel.app.data.local.WatchEntry
@@ -16,13 +17,16 @@ import nolelamphim.vercel.app.ui.screens.catalog.CatalogType
 
 class HomeViewModel(
     private val repository: MovieRepository,
-    localLibrary: LocalLibrary,
+    private val localLibrary: LocalLibrary,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState = _uiState.asStateFlow()
 
     val continueWatching: StateFlow<List<WatchEntry>> = localLibrary.history
+    val favorites = localLibrary.favorites
+    fun toggleFavorite(movie: Movie) = localLibrary.toggleFavorite(movie)
+
     val searchHistory: StateFlow<List<String>> = localLibrary.searchHistory
 
     init {

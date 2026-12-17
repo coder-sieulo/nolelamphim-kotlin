@@ -167,7 +167,7 @@ fun FilterScreen(
                         Icon(
                             imageVector = Icons.Default.ArrowBack,
                             contentDescription = "Quay lại",
-                            tint = Color.White,
+                            tint = CinemaColors.TextPrimary,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -220,13 +220,13 @@ fun FilterScreen(
                         Icon(
                             imageVector = Icons.Default.Tune,
                             contentDescription = "Bộ lọc",
-                            tint = if (showDropdowns || isFilterActive) CinemaColors.Primary else Color.White,
+                            tint = if (showDropdowns || isFilterActive) CinemaColors.Primary else CinemaColors.TextPrimary,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
                             text = if (isFilterActive) "Bộ lọc ($activeDropdownFilterCount)" else "Bộ lọc",
                             style = MaterialTheme.typography.labelMedium,
-                            color = Color.White,
+                            color = CinemaColors.TextPrimary,
                             fontWeight = FontWeight.Bold,
                         )
                         Icon(
@@ -780,7 +780,7 @@ private fun <T> CinemaDropdownField(
                     Text(
                         text = selectedText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (hasValue) Color.White else CinemaColors.TextSecondary,
+                        color = if (hasValue) CinemaColors.TextPrimary else CinemaColors.TextSecondary,
                         fontWeight = if (hasValue) FontWeight.Bold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -806,7 +806,7 @@ private fun <T> CinemaDropdownField(
             modifier = Modifier
                 .widthIn(min = 180.dp, max = 280.dp)
                 .heightIn(max = 340.dp)
-                .background(Color(0xFF14141E))
+                .background(CinemaColors.Surface)
                 .border(1.dp, CinemaColors.BorderSubtle, RoundedCornerShape(12.dp)),
         ) {
             // "All / Clear" option item
@@ -830,7 +830,7 @@ private fun <T> CinemaDropdownField(
                     }
                 },
                 colors = MenuDefaults.itemColors(
-                    textColor = Color.White,
+                    textColor = CinemaColors.TextPrimary,
                 ),
                 onClick = {
                     onClear()
@@ -847,7 +847,7 @@ private fun <T> CinemaDropdownField(
                         Text(
                             text = itemText,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (selected) Color.White else CinemaColors.TextPrimary,
+                            color = if (selected) CinemaColors.Primary else CinemaColors.TextPrimary,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                         )
                     },
@@ -862,7 +862,7 @@ private fun <T> CinemaDropdownField(
                         }
                     },
                     colors = MenuDefaults.itemColors(
-                        textColor = Color.White,
+                        textColor = CinemaColors.TextPrimary,
                     ),
                     modifier = Modifier.background(
                         if (selected) CinemaColors.Primary.copy(alpha = 0.12f) else Color.Transparent,
@@ -900,7 +900,7 @@ private fun ActiveFilterPill(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White,
+                color = CinemaColors.TextPrimary,
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(

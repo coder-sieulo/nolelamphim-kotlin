@@ -58,7 +58,7 @@ fun TvBrowseButton(
             .background(
                 when {
                     primary -> CinemaColors.Primary
-                    isSelected -> Color(0xFF303844)
+                    isSelected -> CinemaColors.TvPosterBg
                     else -> CinemaColors.SurfaceCard
                 },
                 shape,

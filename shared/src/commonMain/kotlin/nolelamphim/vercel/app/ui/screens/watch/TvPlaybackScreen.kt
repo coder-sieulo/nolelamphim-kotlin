@@ -249,7 +249,7 @@ internal fun TvPlaybackScreen(
                     .padding(horizontal = 48.dp, vertical = 27.dp),
             ) {
                 Text(state.movieName, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(state.episodeName, color = Color(0xFFB4BDC9), fontSize = 16.sp)
+                Text(state.episodeName, color = CinemaColors.TvMuted, fontSize = 16.sp)
             }
             Column(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
@@ -269,7 +269,7 @@ internal fun TvPlaybackScreen(
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(formatPlaybackTime(displayPosition), color = Color.White, fontSize = 16.sp)
-                        Text(if (playback.durationMs > 0L) formatPlaybackTime(playback.durationMs) else "—", color = Color(0xFFB4BDC9), fontSize = 16.sp)
+                        Text(if (playback.durationMs > 0L) formatPlaybackTime(playback.durationMs) else "—", color = CinemaColors.TvMuted, fontSize = 16.sp)
                     }
                     Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = .22f))) {
                         if (playback.durationMs > 0L) {
@@ -277,23 +277,23 @@ internal fun TvPlaybackScreen(
                             Box(Modifier.fillMaxWidth((displayPosition.toFloat() / playback.durationMs).coerceIn(0f, 1f)).fillMaxHeight().background(CinemaColors.Primary))
                         }
                     }
-                    if (timelineFocused) Text("← / → Tua · OK về điều khiển", color = Color(0xFFB4BDC9), fontSize = 14.sp)
+                    if (timelineFocused) Text("Trái hoặc phải để tua · OK để quay lại", color = CinemaColors.TvMuted, fontSize = 14.sp)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                    PlayerAction("Lùi 10 giây", enabled = playback.canSeek, icon = Icons.Default.FastRewind, iconOnly = true) { controller.seekTo((playback.positionMs - 10_000).coerceAtLeast(0)); activity++ }
-                    PlayerAction(if (playback.playWhenReady && playback.status != PlaybackStatus.Ended) "Tạm dừng" else if (playback.status == PlaybackStatus.Ended) "Xem lại" else "Phát", Modifier.focusRequester(playFocus), primary = true, icon = if (playback.playWhenReady && playback.status != PlaybackStatus.Ended) Icons.Default.Pause else Icons.Default.PlayArrow, iconOnly = true) { controller.toggle(); activity++ }
-                    PlayerAction("Tới 10 giây", enabled = playback.canSeek, icon = Icons.Default.FastForward, iconOnly = true) { controller.seekTo(playback.positionMs + 10_000); activity++ }
+                    PlayerAction("Lùi 10 giây", enabled = playback.canSeek, icon = Icons.Default.FastRewind) { controller.seekTo((playback.positionMs - 10_000).coerceAtLeast(0)); activity++ }
+                    PlayerAction(if (playback.playWhenReady && playback.status != PlaybackStatus.Ended) "Tạm dừng" else if (playback.status == PlaybackStatus.Ended) "Xem lại" else "Phát", Modifier.focusRequester(playFocus), primary = true, icon = if (playback.playWhenReady && playback.status != PlaybackStatus.Ended) Icons.Default.Pause else Icons.Default.PlayArrow) { controller.toggle(); activity++ }
+                    PlayerAction("Tới 10 giây", enabled = playback.canSeek, icon = Icons.Default.FastForward) { controller.seekTo(playback.positionMs + 10_000); activity++ }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)) {
-                    PlayerAction("Tập phim", Modifier.focusRequester(episodesFocus), icon = Icons.Default.VideoLibrary, iconOnly = true) { openPanel(PlayerPanel.Episodes, episodesFocus) }
-                    PlayerAction("Nguồn phát", Modifier.focusRequester(sourcesFocus), icon = Icons.Default.Dns, iconOnly = true) { openPanel(PlayerPanel.Sources, sourcesFocus) }
-                    PlayerAction("Cài đặt phát", Modifier.focusRequester(settingsFocus), icon = Icons.Default.Settings, iconOnly = true) { openPanel(PlayerPanel.Settings, settingsFocus) }
-                    if (state.hasNextEpisode) PlayerAction("Tập tiếp theo", icon = Icons.Default.SkipNext, iconOnly = true) { onSaveProgress(); onNext() }
+                    PlayerAction("Tập phim", Modifier.focusRequester(episodesFocus), icon = Icons.Default.VideoLibrary) { openPanel(PlayerPanel.Episodes, episodesFocus) }
+                    PlayerAction("Nguồn phát", Modifier.focusRequester(sourcesFocus), icon = Icons.Default.Dns) { openPanel(PlayerPanel.Sources, sourcesFocus) }
+                    PlayerAction("Cài đặt phát", Modifier.focusRequester(settingsFocus), icon = Icons.Default.Settings) { openPanel(PlayerPanel.Settings, settingsFocus) }
+                    if (state.hasNextEpisode) PlayerAction("Tập tiếp theo", icon = Icons.Default.SkipNext) { onSaveProgress(); onNext() }
                 }
                 if (playback.status == PlaybackStatus.Ended && playback.isForeground && autoplay && state.hasNextEpisode && !cancelledAutoplay) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                         Text("Phát tập tiếp theo sau $countdown giây", color = Color.White, fontSize = 16.sp)
-                        PlayerAction("Hủy tự phát", icon = Icons.Default.Close, iconOnly = true) { cancelledAutoplay = true }
+                        PlayerAction("Hủy tự phát", icon = Icons.Default.Close) { cancelledAutoplay = true }
                     }
                 }
             }
@@ -302,7 +302,7 @@ internal fun TvPlaybackScreen(
         if (playback.status == PlaybackStatus.Error && panel == null) {
             Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .88f)).padding(48.dp), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
                 Text("Chưa phát được phim", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                Text(playback.errorMessage ?: "Kiểm tra kết nối và thử lại.", color = Color(0xFFB4BDC9), fontSize = 18.sp)
+                Text(playback.errorMessage ?: "Kiểm tra kết nối và thử lại.", color = CinemaColors.TvMuted, fontSize = 18.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlayerAction("Thử lại", Modifier.focusRequester(errorFocus), primary = true, onClick = onRetry)
                     PlayerAction("Đổi nguồn") { openPanel(PlayerPanel.Sources, errorFocus) }
@@ -328,27 +328,27 @@ private fun PlayerAction(
     primary: Boolean = false,
     enabled: Boolean = true,
     icon: ImageVector? = null,
-    iconOnly: Boolean = false,
     onClick: () -> Unit,
 ) {
-    Box(
-        modifier.clip(RoundedCornerShape(8.dp))
-            .background(if (primary) CinemaColors.Primary else Color(0xFF232A35))
-            .cinemaFocusable(onClick = onClick, enabled = enabled, scaleFocused = 1f)
-            .then(if (iconOnly) Modifier.size(56.dp) else Modifier.padding(horizontal = 18.dp, vertical = 13.dp)),
-        contentAlignment = Alignment.Center,
+    val foreground = when {
+        !enabled -> CinemaColors.TvMuted.copy(alpha = .55f)
+        primary -> CinemaColors.Ink
+        else -> CinemaColors.Paper
+    }
+    val shape = RoundedCornerShape(8.dp)
+    Column(
+        modifier.clip(shape)
+            .background(if (primary) CinemaColors.Amber else CinemaColors.TvPosterBg)
+            .cinemaFocusable(onClick = onClick, enabled = enabled, scaleFocused = 1f,
+                shape = shape, focusedBorderColor = if (primary) CinemaColors.Paper else CinemaColors.Amber)
+            .then(if (icon != null) Modifier.width(132.dp) else Modifier)
+            .padding(horizontal = if (icon == null) 18.dp else 6.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (iconOnly && icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = if (!enabled) Color(0xFF727C8C) else if (primary) Color(0xFF211108) else Color.White,
-                modifier = Modifier.size(26.dp),
-            )
-        } else {
-            Text(label, color = if (!enabled) Color(0xFF727C8C) else if (primary) Color(0xFF211108) else Color.White,
-                fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        }
+        if (icon != null) Icon(icon, null, tint = foreground, modifier = Modifier.size(24.dp))
+        Text(label, color = foreground, fontSize = if (icon == null) 16.sp else 14.sp,
+            fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -356,7 +356,7 @@ private fun PlayerAction(
 private fun PanelFrame(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .7f)), contentAlignment = Alignment.CenterEnd) {
         Column(
-            Modifier.width(600.dp).fillMaxHeight().background(Color(0xFF171B23)).padding(32.dp).focusGroup(),
+            Modifier.width(600.dp).fillMaxHeight().background(CinemaColors.TvSurface).padding(32.dp).focusGroup(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -390,7 +390,7 @@ private fun EpisodePanel(movie: MovieDetail, currentServerIndex: Int, currentEpi
         }
     }
     PanelFrame("Tập phim", onClose) {
-        Text(movie.name, color = Color(0xFFB4BDC9), fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(movie.name, color = CinemaColors.TvMuted, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (movie.servers.size > 1) LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             itemsIndexed(movie.servers) { index, source ->
                 PlayerAction(source.name.ifBlank { "Nguồn ${index + 1}" }, primary = index == serverIndex) {
@@ -432,8 +432,8 @@ private fun SourcePanel(state: WatchUiState.Success, onSelect: (Int) -> Unit, on
     val currentEpisode = state.movie.servers.getOrNull(state.currentServerIndex)?.episodes?.getOrNull(state.currentEpisodeIndex)
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { selectedFocus.requestFocus() } }
     PanelFrame("Nguồn phát", onClose) {
-        Text("Giữ tập và vị trí hiện tại khi nguồn hỗ trợ.", color = Color(0xFFB4BDC9), fontSize = 16.sp)
-        state.message?.let { Text(it, color = Color(0xFFFFB579), fontSize = 16.sp) }
+        Text("Giữ tập và vị trí hiện tại khi nguồn hỗ trợ.", color = CinemaColors.TvMuted, fontSize = 16.sp)
+        state.message?.let { Text(it, color = CinemaColors.Amber, fontSize = 16.sp) }
         LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
             itemsIndexed(state.movie.servers) { index, source ->
                 val available = currentEpisode != null && equivalentEpisodeIndex(currentEpisode, source) != null
@@ -446,7 +446,7 @@ private fun SourcePanel(state: WatchUiState.Success, onSelect: (Int) -> Unit, on
                 ) { if (active) onClose() else onSelect(index) }
             }
         }
-        Text("Nguồn thiếu tập: chọn nguồn và tập khác trong Tập phim.", color = Color(0xFFB4BDC9), fontSize = 14.sp)
+        Text("Nguồn thiếu tập: chọn nguồn và tập khác trong Tập phim.", color = CinemaColors.TvMuted, fontSize = 14.sp)
     }
 }
 
@@ -455,14 +455,14 @@ private fun SettingsPanel(speed: Float, onSpeed: (Float) -> Unit, resizeMode: Vi
     val initialFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { withFrameNanos { }; runCatching { initialFocus.requestFocus() } }
     PanelFrame("Cài đặt phát", onClose) {
-        Text("Tốc độ phát", color = Color(0xFFB4BDC9), fontSize = 18.sp)
+        Text("Tốc độ phát", color = CinemaColors.TvMuted, fontSize = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(.75f, 1f, 1.25f, 1.5f, 2f).forEach { value ->
                 PlayerAction("${value}×", if (value == speed) Modifier.focusRequester(initialFocus) else Modifier, primary = value == speed) { onSpeed(value) }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Text("Khung hình", color = Color(0xFFB4BDC9), fontSize = 18.sp)
+        Text("Khung hình", color = CinemaColors.TvMuted, fontSize = 18.sp)
         VideoResizeMode.entries.forEach { mode ->
             PlayerAction(mode.displayName, Modifier.fillMaxWidth(), primary = mode == resizeMode) { onResize(mode) }
         }
@@ -477,7 +477,7 @@ internal fun TvPlaybackLoadError(message: String, movie: MovieDetail?, onRetry: 
     LaunchedEffect(episodesOpen) { if (!episodesOpen) { withFrameNanos { }; runCatching { initialFocus.requestFocus() } } }
     if (!episodesOpen) Column(Modifier.fillMaxSize().padding(48.dp), verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically)) {
         Text("Chưa mở được phim", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        Text(message, color = Color(0xFFB4BDC9), fontSize = 18.sp)
+        Text(message, color = CinemaColors.TvMuted, fontSize = 18.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             PlayerAction("Thử lại", Modifier.focusRequester(initialFocus), primary = true, onClick = onRetry)
             if (movie?.servers?.any { it.episodes.isNotEmpty() } == true) PlayerAction("Chọn nguồn / tập") { episodesOpen = true }

@@ -3,6 +3,14 @@ package nolelamphim.vercel.app.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.text.font.FontFamily
+import org.jetbrains.compose.resources.Font
+import nolelamphim.shared.generated.resources.Res
+import nolelamphim.shared.generated.resources.open_sans_400
+import nolelamphim.shared.generated.resources.open_sans_600
+import nolelamphim.shared.generated.resources.open_sans_700
+import nolelamphim.shared.generated.resources.open_sans_800
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -12,57 +20,58 @@ import nolelamphim.vercel.app.getPlatform
 
 // Shared cinema palette; TV tokens stay neutral and readable at a distance.
 object CinemaColors {
-    val Background = Color(0xFF0D0D11)
-    val Surface = Color(0xFF16161D)
-    val SurfaceElevated = Color(0xFF21212B)
-    val SurfaceCard = Color(0xFF1B1B24)
-    val Primary = Color(0xFFFF812B) // Cinefy vibrant orange
-    val PrimaryVariant = Color(0xFFFFB16D)
-    val PrimaryContainer = Color(0xFF251910)
-    val Gold = Color(0xFFFBBF24)
-    val BlueBadge = Color(0xFF38BDF8)
-    val GreenBadge = Color(0xFF34D399)
-    val TextPrimary = Color(0xFFF8FAFC)
-    val TextSecondary = Color(0xFF94A3B8)
-    val TextMuted = Color(0xFF64748B)
-    val BorderSubtle = Color(0x1FFFFFFF)
-    val BorderFocus = Color(0xFFFF812B)
-    val GlassBorder = Color(0x2EFFFFFF)
-    val GlassBackground = Color(0xD912121A)
-    val NeonCyan = Color(0xFF06B6D4)
-    val NeonEmerald = Color(0xFF10B981)
-    val NeonViolet = Color(0xFF8B5CF6)
-    val NeonRed = Color(0xFFEF4444)
+    val Paper = Color(0xFFF5EFDE)
+    val Ink = Color(0xFF171811)
+    val Vermilion = Color(0xFFC8321D)
+    val Amber = Color(0xFFFFCA59)
+    private val television by lazy { getPlatform().isTv }
+    val Background get() = if (television) TvBackground else Paper
+    val Surface get() = if (television) TvSurface else Color(0xFFFBF7EC)
+    val SurfaceElevated get() = if (television) TvPosterBg else Color(0xFFE9E2D1)
+    val SurfaceCard get() = if (television) TvSurface else Color(0xFFF0E9D8)
+    val Primary get() = if (television) Amber else Vermilion
+    val PrimaryVariant get() = Primary
+    val PrimaryContainer get() = if (television) TvSurface else Color(0xFFF5D7CA)
+    val Gold = Amber
+    val BlueBadge = Color(0xFF246179)
+    val GreenBadge = Color(0xFF23634B)
+    val TextPrimary get() = if (television) Paper else Ink
+    val TextSecondary get() = if (television) TvMuted else Color(0xFF5D5B50)
+    val TextMuted get() = if (television) TvMuted else Color(0xFF686658)
+    val BorderSubtle get() = if (television) TvLine else Color(0xFFD2CBB8)
+    val BorderFocus get() = Primary
+    val GlassBorder get() = BorderSubtle
+    val GlassBackground get() = Surface
+    val NeonCyan get() = Primary
+    val NeonEmerald get() = Primary
+    val NeonViolet get() = Primary
+    val NeonRed = Vermilion
 
-    val TvBackground = Color(0xFF0B0D12)
-    val TvOrange = Color(0xFFFF812B)
-    val TvOrangeHighlight = Color(0xFFFFB16D)
-    val TvOrangeGlow = Color(0x66FF812B)
+    val TvBackground = Color(0xFF101815)
+    val TvOrange = Amber
+    val TvOrangeHighlight = Amber
+    val TvOrangeGlow = Color(0x66FFCA59)
     val TvEyebrowBg = Color(0xC9251910)
     val TvEyebrowBorder = Color(0x5CFF9B5C)
-    val TvEyebrowText = Color(0xFFFFC18F)
-    val TvWhite = Color(0xFFF5F6F8)
-    val TvMuted = Color(0xFFB4BDC9)
+    val TvEyebrowText = Color(0xFFFFCA59)
+    val TvWhite = Paper
+    val TvMuted = Color(0xFFBDBEAF)
     val TvGlass = Color(0x13FFFFFF) // rgba(255,255,255,0.075)
     val TvLine = Color(0x21FFFFFF)  // rgba(255,255,255,0.13)
-    val TvPosterBg = Color(0xFF232A35)
-    val TvSurface = Color(0xFF171B23)
+    val TvPosterBg = Color(0xFF24302B)
+    val TvSurface = Color(0xFF1B2722)
     val TvAmbientOrange = Color(0x26B45B29)
     val TvAmbientPurple = Color(0x1954406B)
 
     val TvOrangeGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFFFFB16D), Color(0xFFFF812B)),
+        colors = listOf(Color(0xFFFFCA59), Color(0xFFFFCA59)),
     )
     val TvRankGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFFFFBD84), Color(0xFFFF812B)),
+        colors = listOf(Color(0xFFFFBD84), Color(0xFFFFCA59)),
     )
 
-    val PrimaryGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFFFFB16D), Color(0xFFFF812B)),
-    )
-    val AccentGradient = Brush.horizontalGradient(
-        colors = listOf(Color(0xFFFF812B), Color(0xFFEC4899)),
-    )
+    val PrimaryGradient = Brush.horizontalGradient(listOf(Primary, Primary))
+    val AccentGradient = PrimaryGradient
     val GlassGradient = Brush.verticalGradient(
         colors = listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f)),
     )
@@ -86,11 +95,11 @@ object CinemaColors {
     )
 }
 
-private val DarkColorScheme = darkColorScheme(
+private val PaperColorScheme = lightColorScheme(
     primary = CinemaColors.Primary,
     onPrimary = Color.White,
     primaryContainer = CinemaColors.PrimaryContainer,
-    onPrimaryContainer = Color.White,
+    onPrimaryContainer = CinemaColors.Ink,
     secondary = CinemaColors.TextSecondary,
     onSecondary = CinemaColors.Surface,
     background = CinemaColors.Background,
@@ -100,11 +109,11 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = CinemaColors.SurfaceElevated,
     onSurfaceVariant = CinemaColors.TextSecondary,
     outline = CinemaColors.BorderSubtle,
-    outlineVariant = Color(0x33FFFFFF),
+    outlineVariant = CinemaColors.BorderSubtle,
     error = Color(0xFFEF4444),
 )
 
-// Neutral TV surfaces with one orange action accent.
+// Neutral TV surfaces with one amber action accent.
 private val TvDarkColorScheme = darkColorScheme(
     primary = CinemaColors.TvOrange,
     onPrimary = Color(0xFF211108),
@@ -245,11 +254,38 @@ private val TvTypography = Typography(
 )
 
 @Composable
+private fun Typography.openSans(): Typography {
+    val family = FontFamily(
+        Font(Res.font.open_sans_400, FontWeight.Normal),
+        Font(Res.font.open_sans_600, FontWeight.SemiBold),
+        Font(Res.font.open_sans_700, FontWeight.Bold),
+        Font(Res.font.open_sans_800, FontWeight.ExtraBold),
+    )
+    return copy(
+        displayLarge = displayLarge.copy(fontFamily = family),
+        displayMedium = displayMedium.copy(fontFamily = family),
+        displaySmall = displaySmall.copy(fontFamily = family),
+        headlineLarge = headlineLarge.copy(fontFamily = family),
+        headlineMedium = headlineMedium.copy(fontFamily = family),
+        headlineSmall = headlineSmall.copy(fontFamily = family),
+        titleLarge = titleLarge.copy(fontFamily = family),
+        titleMedium = titleMedium.copy(fontFamily = family),
+        titleSmall = titleSmall.copy(fontFamily = family),
+        bodyLarge = bodyLarge.copy(fontFamily = family),
+        bodyMedium = bodyMedium.copy(fontFamily = family),
+        bodySmall = bodySmall.copy(fontFamily = family),
+        labelLarge = labelLarge.copy(fontFamily = family),
+        labelMedium = labelMedium.copy(fontFamily = family),
+        labelSmall = labelSmall.copy(fontFamily = family),
+    )
+}
+
+@Composable
 fun CinemaTheme(content: @Composable () -> Unit) {
     val isTv = LocalIsTv.current || getPlatform().isTv
     MaterialTheme(
-        colorScheme = if (isTv) TvDarkColorScheme else DarkColorScheme,
-        typography = if (isTv) TvTypography else CinemaTypography,
+        colorScheme = if (isTv) TvDarkColorScheme else PaperColorScheme,
+        typography = (if (isTv) TvTypography else CinemaTypography).openSans(),
         content = content,
     )
 }
