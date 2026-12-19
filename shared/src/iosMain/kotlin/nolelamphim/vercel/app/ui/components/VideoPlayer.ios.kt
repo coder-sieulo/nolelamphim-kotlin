@@ -25,6 +25,7 @@ actual fun VideoPlayer(
     controller: PlaybackController?,
     allowEmbeddedPlayback: Boolean,
     onPlaybackStopped: (() -> Unit)?,
+    onSourceFailed: ((positionMs: Long) -> Boolean)?,
 ) {
     // WebKit plays HLS itself but cannot strip the provider's segment wrapper, so iOS keeps
     // using the original embed page rather than the resolved playlist.

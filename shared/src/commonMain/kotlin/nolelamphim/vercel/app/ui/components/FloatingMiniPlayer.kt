@@ -113,10 +113,12 @@ fun FloatingMiniPlayer(
                     url = data.playbackUrl,
                     fallbackUrl = data.embedUrl,
                     modifier = Modifier.fillMaxSize(),
-                    initialPositionMs = data.positionMs,
+                    initialPositionMs = MiniPlayerManager.getResumePosition(
+                        data.slug, data.serverIndex, data.episodeIndex,
+                    ),
                     showControls = false,
                     onPositionChanged = { cur, _ ->
-                        MiniPlayerManager.updatePosition(cur)
+                        MiniPlayerManager.updatePosition(data, cur)
                     },
                 )
 

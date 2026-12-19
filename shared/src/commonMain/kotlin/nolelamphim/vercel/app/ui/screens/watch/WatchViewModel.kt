@@ -13,6 +13,7 @@ import nolelamphim.vercel.app.data.local.LocalLibrary
 import nolelamphim.vercel.app.data.local.PlaybackIdentity
 import nolelamphim.vercel.app.data.local.equivalentEpisodeIndex
 import nolelamphim.vercel.app.data.local.sameEpisode
+import nolelamphim.vercel.app.data.stream.StreamUrlResolver
 import nolelamphim.vercel.app.model.Movie
 import nolelamphim.vercel.app.model.MovieDetail
 import nolelamphim.vercel.app.model.toMovie
@@ -33,6 +34,8 @@ class WatchViewModel(
     private var relatedMovies: List<Movie> = emptyList()
     private var loadJob: Job? = null
     private var generation = 0L
+    private val failedServers = mutableSetOf<Int>()
+    private val failedUrls = mutableSetOf<String>()
     private var activeIdentity: PlaybackIdentity? = null
     private var latestPositionMs = 0L
     private var latestDurationMs = 0L
@@ -43,6 +46,36 @@ class WatchViewModel(
     init { load() }
 
     fun load(serverIdx: Int = currentServerIdx, episodeIdx: Int = currentEpisodeIdx, resumePositionMs: Long? = null) {
+        failedServers.clear()
+        failedUrls.clear()
+        startSession(serverIdx, episodeIdx, resumePositionMs)
+    }
+
+    /** A failed candidate must never bounce back to another failed source for this episode. */
+    fun recoverSource(sessionId: Long, positionMs: Long): Boolean {
+        val state = _uiState.value as? WatchUiState.Success ?: return false
+        if (sessionId != generation || state.sessionId != sessionId) return false
+        val servers = state.movie.servers
+        val episode = servers[state.currentServerIndex].episodes[state.currentEpisodeIndex]
+        failedServers += state.currentServerIndex
+        failedUrls += state.playbackUrl
+        failedUrls += episode.m3u8Url?.takeIf { it.isNotBlank() } ?: episode.embedUrl
+        for ((index, server) in servers.withIndex()) {
+            if (index in failedServers) continue
+            val match = equivalentEpisodeIndex(episode, server) ?: continue
+            val candidate = server.episodes[match]
+            if (server.episodes.count { sameEpisode(episode.slug, episode.name, it.slug, it.name) } != 1) continue
+            val url = candidate.m3u8Url?.takeIf { it.isNotBlank() } ?: candidate.embedUrl
+            val direct = StreamUrlResolver.resolve(url) ?: continue
+            if (url in failedUrls || direct in failedUrls) continue
+            val resume = positionMs.takeIf { it > 0L } ?: latestPositionMs
+            startSession(index, match, resume)
+            return true
+        }
+        return false
+    }
+
+    private fun startSession(serverIdx: Int, episodeIdx: Int, resumePositionMs: Long?) {
         saveProgress()
         loadJob?.cancel()
         val sessionId = ++generation
@@ -124,6 +157,7 @@ class WatchViewModel(
                     related = relatedMovies,
                     sessionId = sessionId,
                     initialPositionMs = initialPosition,
+                    message = if (failedServers.isNotEmpty()) "Đã chuyển sang ${server.name}" else null,
                 )
                 // Suggestions cannot delay opening a video.
                 if (relatedMovies.isEmpty() && detail.categorySlugs.isNotEmpty()) {

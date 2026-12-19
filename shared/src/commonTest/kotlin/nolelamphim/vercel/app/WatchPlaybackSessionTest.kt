@@ -145,8 +145,45 @@ class WatchPlaybackSessionTest {
         } finally { client.close(); Dispatchers.resetMain() }
     }
 
-    private fun client(testDispatcher: CoroutineDispatcher, slowFirstEpisode: Boolean = false): HttpClient {
+    @Test
+    fun automaticFailoverPreservesTimeAndCannotLoopOrUseStaleSession() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val client = client(StandardTestDispatcher(testScheduler))
+        try {
+            val vm = WatchViewModel(MovieRepository(MovieApi(client)), LocalLibrary(InMemoryKeyValueStore()), "phim", 0, 0)
+            val first = vm.uiState.filterIsInstance<WatchUiState.Success>().first()
+            vm.updateProgress(42_000, 600_000, first.sessionId)
+            assertEquals(true, vm.recoverSource(first.sessionId, 0))
+            val second = vm.uiState.filterIsInstance<WatchUiState.Success>().first()
+            assertEquals(1, second.currentServerIndex)
+            assertEquals(1, second.currentEpisodeIndex)
+            assertEquals(42_000L, second.initialPositionMs)
+            assertEquals(false, vm.recoverSource(first.sessionId, 50_000))
+            assertEquals(false, vm.recoverSource(second.sessionId, 50_000))
+            vm.selectEpisode(1, 0)
+            val next = vm.uiState.filterIsInstance<WatchUiState.Success>().first()
+            assertEquals(true, vm.recoverSource(next.sessionId, 7_000))
+            val recovered = vm.uiState.filterIsInstance<WatchUiState.Success>().first()
+            assertEquals(1, recovered.currentEpisodeIndex)
+            assertEquals(7_000L, recovered.initialPositionMs)
+        } finally { client.close(); Dispatchers.resetMain() }
+    }
+
+    @Test
+    fun automaticFailoverSkipsWrongEpisodeAndDuplicateUrl() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val client = client(StandardTestDispatcher(testScheduler), duplicate = true)
+        try {
+            val vm = WatchViewModel(MovieRepository(MovieApi(client)), LocalLibrary(InMemoryKeyValueStore()), "phim", 0, 0)
+            val state = vm.uiState.filterIsInstance<WatchUiState.Success>().first()
+            assertEquals(false, vm.recoverSource(state.sessionId, 2_000))
+            assertEquals(state, vm.uiState.value)
+        } finally { client.close(); Dispatchers.resetMain() }
+    }
+
+    private fun client(testDispatcher: CoroutineDispatcher, slowFirstEpisode: Boolean = false, duplicate: Boolean = false): HttpClient {
         val firstUrl = if (slowFirstEpisode) "https://v2.streamvsmov.com/video/slow" else "https://example.com/1.m3u8"
+        val alternate = if (duplicate) firstUrl else "https://example.com/b1.m3u8"
         val engine = MockEngine(MockEngineConfig().apply {
             dispatcher = testDispatcher
             addHandler { request ->
@@ -161,7 +198,7 @@ class WatchPlaybackSessionTest {
                     {"name":"Tập 2","slug":"tap-2","link_embed":"https://example.com/2.m3u8"}]},
                   {"server_name":"B","server_data":[
                     {"name":"2","slug":"2","link_embed":"https://example.com/b2.m3u8"},
-                    {"name":"1","slug":"1","link_embed":"https://example.com/b1.m3u8"}]}
+                    {"name":"1","slug":"1","link_embed":"$alternate"}]}
                 ]
             }""", headers = headersOf(HttpHeaders.ContentType, "application/json"))
             }

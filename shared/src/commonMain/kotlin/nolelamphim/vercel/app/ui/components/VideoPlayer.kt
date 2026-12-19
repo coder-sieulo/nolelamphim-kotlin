@@ -30,4 +30,5 @@ expect fun VideoPlayer(
     controller: PlaybackController? = null,
     allowEmbeddedPlayback: Boolean = true,
     onPlaybackStopped: (() -> Unit)? = null,
+    onSourceFailed: ((positionMs: Long) -> Boolean)? = null,
 )

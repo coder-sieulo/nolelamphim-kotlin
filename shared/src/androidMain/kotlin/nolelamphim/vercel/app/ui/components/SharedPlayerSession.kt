@@ -1,6 +1,9 @@
 package nolelamphim.vercel.app.ui.components
 
+import android.app.ActivityManager
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -13,12 +16,14 @@ object SharedPlayerSession {
     private var currentStreamUrl: String? = null
     private var currentSessionKey: String? = null
 
-    @Volatile
-    var isRetained: Boolean = false
+    private val main = Handler(Looper.getMainLooper())
+    private var surfaces = 0
+    private var transferring = false
+    private val releaseOrphan = Runnable { if (surfaces == 0) forceRelease() }
 
     init {
         MiniPlayerManager.onRetainSession = {
-            isRetained = true
+            transferring = exoPlayer != null
         }
         MiniPlayerManager.onReleaseSession = {
             forceRelease()
@@ -38,7 +43,7 @@ object SharedPlayerSession {
         }
 
         // URL changed or player was released: create new
-        existing?.release()
+        forceRelease()
 
         val appContext = context.applicationContext
         val dataSourceFactory = PngWrappedTsDataSource.Factory(
@@ -55,6 +60,11 @@ object SharedPlayerSession {
                     .build(),
                 /* handleAudioFocus = */ true,
             )
+
+        val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        StreamingBuffer.forStream(streamUrl, activityManager?.isLowRamDevice == true)?.let {
+            builder.setLoadControl(it.loadControl())
+        }
 
         try {
             builder.setHandleAudioBecomingNoisy(true)
@@ -79,21 +89,30 @@ object SharedPlayerSession {
         exoPlayer = newPlayer
         currentStreamUrl = streamUrl
         currentSessionKey = sessionKey
-        isRetained = false
         return newPlayer
     }
 
-    fun releaseIfUnused(streamUrl: String, sessionKey: String = streamUrl) {
-        if (!isRetained && currentStreamUrl == streamUrl && currentSessionKey == sessionKey) {
-            exoPlayer?.release()
-            exoPlayer = null
-            currentStreamUrl = null
-            currentSessionKey = null
-        }
+    fun attach(player: ExoPlayer) {
+        if (player !== exoPlayer) return
+        main.removeCallbacks(releaseOrphan)
+        surfaces++
+        transferring = false
+    }
+
+    fun detach(player: ExoPlayer) {
+        // The previous episode can dispose after a new one has already started.
+        if (player !== exoPlayer || surfaces == 0) return
+        surfaces--
+        if (surfaces != 0) return
+        // Fullscreen swaps surfaces in one Compose transaction. Mini-player navigation
+        // may also wait for episode metadata, but an abandoned handoff must expire.
+        main.postDelayed(releaseOrphan, if (transferring) 10_000L else 0L)
     }
 
     fun forceRelease() {
-        isRetained = false
+        main.removeCallbacks(releaseOrphan)
+        surfaces = 0
+        transferring = false
         exoPlayer?.release()
         exoPlayer = null
         currentStreamUrl = null

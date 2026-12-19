@@ -20,7 +20,9 @@ object MiniPlayerManager {
     var activePlayer by mutableStateOf<MiniPlayerData?>(null)
         private set
 
-    private val resumePositions = mutableMapOf<String, Long>()
+    // Short-lived handoff positions only. Long-term history belongs to LocalLibrary.
+    private const val MAX_HANDOFFS = 32
+    private val resumePositions = linkedMapOf<String, Long>()
 
     var onRetainSession: (() -> Unit)? = null
     var onReleaseSession: (() -> Unit)? = null
@@ -28,7 +30,9 @@ object MiniPlayerManager {
     fun minimize(data: MiniPlayerData) {
         onRetainSession?.invoke()
         activePlayer = data
-        if (data.positionMs > 0L) {
+        if (data.positionMs <= 0L) {
+            resumePositions.remove("${data.slug}/${data.serverIndex}/${data.episodeIndex}")
+        } else {
             setResumePosition(data.slug, data.serverIndex, data.episodeIndex, data.positionMs)
         }
     }
@@ -38,18 +42,19 @@ object MiniPlayerManager {
         activePlayer = null
     }
 
-    fun updatePosition(positionMs: Long) {
-        val current = activePlayer ?: return
-        if (positionMs > 0L) {
-            activePlayer = current.copy(positionMs = positionMs)
-            setResumePosition(current.slug, current.serverIndex, current.episodeIndex, positionMs)
-        }
+    // Position is not rendered by the floating UI. Updating activePlayer here
+    // would recompose the navigation overlay on every playback tick.
+    fun updatePosition(source: MiniPlayerData, positionMs: Long) {
+        if (activePlayer !== source) return
+        setResumePosition(source.slug, source.serverIndex, source.episodeIndex, positionMs)
     }
 
-    fun setResumePosition(slug: String, serverIndex: Int, episodeIndex: Int, positionMs: Long) {
-        if (positionMs > 0L) {
-            resumePositions["$slug/$serverIndex/$episodeIndex"] = positionMs
-        }
+    private fun setResumePosition(slug: String, serverIndex: Int, episodeIndex: Int, positionMs: Long) {
+        if (positionMs <= 0L) return
+        val key = "$slug/$serverIndex/$episodeIndex"
+        resumePositions.remove(key)
+        resumePositions[key] = positionMs
+        if (resumePositions.size > MAX_HANDOFFS) resumePositions.remove(resumePositions.keys.first())
     }
 
     fun consumeResumePosition(slug: String, serverIndex: Int, episodeIndex: Int): Long {
@@ -63,10 +68,6 @@ object MiniPlayerManager {
     }
 
     fun close() {
-        val current = activePlayer
-        if (current != null && current.positionMs > 0L) {
-            setResumePosition(current.slug, current.serverIndex, current.episodeIndex, current.positionMs)
-        }
         activePlayer = null
         onReleaseSession?.invoke()
     }

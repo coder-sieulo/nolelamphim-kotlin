@@ -81,6 +81,7 @@ internal fun TvPlaybackScreen(
     state: WatchUiState.Success,
     initialPositionMs: Long,
     onProgressChanged: (Long, Long) -> Unit,
+    onSourceFailed: (Long) -> Boolean,
     onSaveProgress: () -> Unit,
     onBack: () -> Unit,
     onSelectEpisode: (Int, Int) -> Unit,
@@ -233,12 +234,13 @@ internal fun TvPlaybackScreen(
             controller = controller,
             allowEmbeddedPlayback = false,
             onPlaybackStopped = onSaveProgress,
+            onSourceFailed = onSourceFailed,
         )
 
         if (playback.status == PlaybackStatus.Preparing || playback.status == PlaybackStatus.Buffering) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 CircularProgressIndicator(Modifier.size(32.dp), color = CinemaColors.Primary, strokeWidth = 3.dp)
-                Text(if (playback.status == PlaybackStatus.Preparing) "Đang mở phim…" else "Đang tải video…", color = Color.White, fontSize = 16.sp)
+                Text(playback.errorMessage ?: if (playback.status == PlaybackStatus.Preparing) "Đang mở phim…" else "Đang tải video…", color = Color.White, fontSize = 16.sp)
             }
         }
 

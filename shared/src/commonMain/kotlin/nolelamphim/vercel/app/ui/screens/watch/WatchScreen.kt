@@ -167,9 +167,13 @@ fun WatchScreen(
             }
 
             is WatchUiState.Success -> {
+                LaunchedEffect(s.sessionId) {
+                    s.message?.let { snackbarHostState.showSnackbar(it) }
+                }
                 if (isTv) {
                     TvPlaybackScreen(
                         state = s,
+                        onSourceFailed = { position -> viewModel.recoverSource(s.sessionId, position) },
                         initialPositionMs = if (s.sessionId == 1L && initialResumePos > 0L) initialResumePos else s.initialPositionMs,
                         onProgressChanged = { pos, dur ->
                             viewModel.updateProgress(pos, dur, s.sessionId)
@@ -186,6 +190,7 @@ fun WatchScreen(
                 } else {
                     MobileWatchLayout(
                         state = s,
+                        onSourceFailed = { position -> viewModel.recoverSource(s.sessionId, position) },
                         initialPositionMs = if (s.sessionId == 1L && initialResumePos > 0L) initialResumePos else s.initialPositionMs,
                         onProgressChanged = { pos, dur ->
                             viewModel.updateProgress(pos, dur, s.sessionId)
@@ -228,11 +233,14 @@ private fun MobileWatchLayout(
     onNext: () -> Unit,
     onMovieClick: (slug: String) -> Unit,
     onShowMessage: (String) -> Unit,
+    onSourceFailed: (Long) -> Boolean,
 ) {
-    var currentPositionMs by remember(state.currentServerIndex, state.currentEpisodeIndex) {
+    var currentPositionMs by remember(state.sessionId, state.playbackUrl) {
         mutableStateOf(initialPositionMs)
     }
     var isFullscreen by remember { mutableStateOf(false) }
+    // Read progress only when mounting a different surface, not on every player tick.
+    val surfaceStartMs = remember(state.sessionId, state.playbackUrl, isFullscreen) { currentPositionMs }
     var isOverlayVisible by remember { mutableStateOf(true) }
     var isEpisodeDrawerOpen by remember { mutableStateOf(false) }
     var isSettingsOpen by remember { mutableStateOf(false) }
@@ -301,7 +309,8 @@ private fun MobileWatchLayout(
                 playbackSpeed = playbackSpeed,
                 resizeMode = resizeMode,
                 seekDelta = seekDelta,
-                initialPositionMs = currentPositionMs,
+                initialPositionMs = surfaceStartMs,
+                onSourceFailed = onSourceFailed,
                 onPositionChanged = { cur, dur ->
                     currentPositionMs = cur
                     onProgressChanged(cur, dur)
@@ -618,7 +627,8 @@ private fun MobileWatchLayout(
                                 playbackSpeed = playbackSpeed,
                                 resizeMode = resizeMode,
                                 seekDelta = seekDelta,
-                                initialPositionMs = currentPositionMs,
+                                initialPositionMs = surfaceStartMs,
+                                onSourceFailed = onSourceFailed,
                                 onPositionChanged = { cur, dur ->
                                     currentPositionMs = cur
                                     onProgressChanged(cur, dur)
