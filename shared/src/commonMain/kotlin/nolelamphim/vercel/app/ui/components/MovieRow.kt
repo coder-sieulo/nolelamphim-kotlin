@@ -33,6 +33,9 @@ import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.CompositionLocalProvider
+import nolelamphim.vercel.app.ui.theme.SectionThemes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.first
 import nolelamphim.vercel.app.model.Movie
+import nolelamphim.vercel.app.ui.theme.LocalSectionTheme
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 import nolelamphim.vercel.app.ui.theme.LocalIsTv
 import nolelamphim.vercel.app.ui.theme.cinemaFocusable
@@ -82,8 +86,8 @@ fun MovieRow(
         TvPosterRow(title, movies, onMovieClick, modifier, onSeeAll, rowFocusRequester, onRowFocused, onRowReady)
         return
     }
+    val cardWidth = 136.dp
     val listState = rememberLazyListState()
-    val cardWidth = if (isTv) 175.dp else 136.dp
     val horizontalPadding = if (isTv) 24.dp else 16.dp
 
     Column(modifier = modifier.fillMaxWidth()) {
@@ -177,9 +181,15 @@ fun TopRankingRow(
     }
     val listState = rememberLazyListState()
     val topMovies = movies.take(10)
-    val horizontalPadding = if (isTv) 24.dp else 16.dp
+    val section = LocalSectionTheme.current
+    val horizontalPadding = 18.dp
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(section.background)
+            .padding(top = 22.dp, bottom = 26.dp),
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -189,38 +199,35 @@ fun TopRankingRow(
             Box(
                 modifier = Modifier
                     .width(4.dp)
-                    .height(if (isTv) 21.dp else 18.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isTv) CinemaColors.TvOrange else CinemaColors.Primary),
+                    .height(22.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(section.accent),
             )
             Spacer(Modifier.width(10.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = CinemaColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
+                color = section.title,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 20.sp,
+                letterSpacing = (-0.5).sp,
                 modifier = Modifier.weight(1f),
             )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(CinemaColors.Primary.copy(alpha = 0.15f))
-                    .padding(horizontal = 8.dp, vertical = 3.dp),
-            ) {
-                Text(
-                    text = "TOP 10",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = CinemaColors.Primary,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.5.sp,
-                )
-            }
+            Text(
+                text = "TOP 10",
+                style = MaterialTheme.typography.labelSmall,
+                color = section.accent,
+                fontWeight = FontWeight.Black,
+                fontSize = 11.sp,
+                letterSpacing = 1.5.sp,
+            )
         }
 
+        Spacer(Modifier.height(12.dp))
         LazyRow(
             state = listState,
-            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = if (isTv) 12.dp else 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) 20.dp else 14.dp),
+            contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             itemsIndexed(
                 items = topMovies,
@@ -245,6 +252,7 @@ private fun TopRankingItem(
     onClick: () -> Unit,
     isTv: Boolean,
 ) {
+    val section = LocalSectionTheme.current
     var isCardFocused by remember { mutableStateOf(false) }
 
     val rankScale by animateFloatAsState(
@@ -257,14 +265,14 @@ private fun TopRankingItem(
     )
 
     Box(
-        modifier = Modifier.width(if (isTv) 200.dp else 160.dp),
+        modifier = Modifier.width(if (isTv) 200.dp else 182.dp),
     ) {
-        val fontSize = if (isTv) 104.sp else 86.sp
-        val lineHeight = if (isTv) 98.sp else 80.sp
+        val fontSize = if (isTv) 104.sp else 96.sp
+        val lineHeight = if (isTv) 98.sp else 92.sp
 
         val rankModifier = Modifier
             .align(Alignment.BottomStart)
-            .offset(x = (-6).dp, y = (-35).dp)
+            .offset(x = (-6).dp, y = (-58).dp)
             .zIndex(2f)
             .graphicsLayer {
                 scaleX = rankScale
@@ -287,12 +295,12 @@ private fun TopRankingItem(
                 text = rank.toString(),
                 style = rankStyle.copy(
                     shadow = Shadow(
-                        color = Color(0xFFFF812B).copy(alpha = 0.85f),
+                        color = section.accent.copy(alpha = 0.75f),
                         offset = Offset.Zero,
-                        blurRadius = 20f,
+                        blurRadius = 18f,
                     ),
                 ),
-                color = Color(0xFFFF812B),
+                color = section.accent,
                 maxLines = 1,
                 modifier = Modifier
                     .offset(x = 4.dp, y = 5.dp)
@@ -301,7 +309,7 @@ private fun TopRankingItem(
             Text(
                 text = rank.toString(),
                 style = rankStyle,
-                color = Color.Black,
+                color = section.title,
                 maxLines = 1,
             )
         }
@@ -309,7 +317,7 @@ private fun TopRankingItem(
         // Movie Card sitting slightly shifted over the rank number
         Box(
             modifier = Modifier
-                .width(if (isTv) 160.dp else 126.dp)
+                .width(if (isTv) 160.dp else 148.dp)
                 .align(Alignment.CenterEnd),
         ) {
             MovieCard(
@@ -341,94 +349,55 @@ private fun TopRankingItem(
     }
 }
 
-/**
- * 16:9 Landscape Backdrop Movie Row for high-impact scene shots
- */
+internal enum class ShelfKind(val title: String) {
+    Series("Phim bộ"),
+    Singles("Phim lẻ đặc sắc"),
+}
+
 @Composable
-fun BackdropMovieRow(
-    title: String,
+internal fun FilmShelf(
+    kind: ShelfKind,
     movies: List<Movie>,
     onMovieClick: (Movie) -> Unit,
-    modifier: Modifier = Modifier,
-    onSeeAll: (() -> Unit)? = null,
+    onSeeAll: () -> Unit,
 ) {
     if (movies.isEmpty()) return
-
-    val isTv = LocalIsTv.current
-    if (isTv) {
-        TvPosterRow(title, movies, onMovieClick, modifier, onSeeAll)
-        return
-    }
-    val listState = rememberLazyListState()
-    val cardWidth = if (isTv) 260.dp else 210.dp
-    val horizontalPadding = if (isTv) 24.dp else 16.dp
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = horizontalPadding, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(4.dp)
-                    .height(if (isTv) 21.dp else 18.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isTv) CinemaColors.TvOrange else CinemaColors.NeonCyan),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = CinemaColors.TextPrimary,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f),
-            )
-            if (onSeeAll != null) {
-                Row(
-                    modifier = Modifier
-                        .cinemaFocusable(
-                            onClick = onSeeAll,
-                            shape = RoundedCornerShape(8.dp),
-                            scaleFocused = 1.05f,
-                        )
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = if (isTv) "Khám phá tất cả" else "Xem tất cả",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (isTv) Color(0xFF96949A) else CinemaColors.NeonCyan,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    Icon(
-                        imageVector = Icons.Default.ArrowForward,
-                        contentDescription = "Xem tất cả",
-                        tint = if (isTv) Color(0xFF96949A) else CinemaColors.NeonCyan,
-                        modifier = Modifier.size(15.dp),
-                    )
+    val series = kind == ShelfKind.Series
+    val theme = if (series) SectionThemes.Series else SectionThemes.Singles
+    CompositionLocalProvider(LocalSectionTheme provides theme) {
+        Column(Modifier.fillMaxWidth().background(theme.background).padding(vertical = 6.dp)) {
+            if (!series) {
+                Column(Modifier.padding(horizontal = 18.dp)) {
+                    Spacer(Modifier.fillMaxWidth().height(2.dp).background(theme.title))
+                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(theme.title))
                 }
             }
-        }
-
-
-        LazyRow(
-            state = listState,
-            contentPadding = PaddingValues(horizontal = horizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(if (isTv) 16.dp else 12.dp),
-        ) {
-            items(
-                items = movies,
-                key = { it.id },
-                contentType = { "backdrop_movie_card" },
-            ) { movie ->
-                BackdropMovieCard(
-                    movie = movie,
-                    onClick = { onMovieClick(movie) },
-                    modifier = Modifier.width(cardWidth),
+            Row(
+                Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    kind.title, modifier = Modifier.weight(1f),
+                    color = if (series) theme.accent else theme.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp,
                 )
+                TextButton(onClick = onSeeAll) {
+                    Text("Xem tất cả", color = theme.accent, fontWeight = FontWeight.Bold)
+                }
+            }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (series) 8.dp else 12.dp),
+            ) {
+                items(movies, key = { it.slug }) { movie ->
+                    if (series) {
+                        BackdropMovieCard(movie, { onMovieClick(movie) }, Modifier.width(224.dp))
+                    } else {
+                        MovieCard(movie, { onMovieClick(movie) }, Modifier.width(128.dp))
+                    }
+                }
             }
         }
     }

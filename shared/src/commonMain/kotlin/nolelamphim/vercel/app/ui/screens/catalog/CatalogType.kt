@@ -1,5 +1,7 @@
 package nolelamphim.vercel.app.ui.screens.catalog
 
+import nolelamphim.vercel.app.model.topicsByRoute
+
 object CatalogType {
     const val LATEST = "latest"
     const val SERIES = "phim-bo"
@@ -10,6 +12,6 @@ object CatalogType {
         SERIES -> "Phim bộ"
         SINGLES -> "Phim lẻ"
         CINEMA -> "Phim chiếu rạp"
-        else -> "Mới cập nhật"
+        else -> topicsByRoute[type]?.title ?: "Mới cập nhật"
     }
 }

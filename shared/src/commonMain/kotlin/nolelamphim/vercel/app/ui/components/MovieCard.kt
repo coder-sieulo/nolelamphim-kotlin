@@ -11,6 +11,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -40,7 +44,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -52,9 +60,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import nolelamphim.vercel.app.model.Movie
+import nolelamphim.vercel.app.ui.theme.LocalSectionTheme
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 import nolelamphim.vercel.app.ui.theme.LocalIsTv
 import nolelamphim.vercel.app.ui.theme.cinemaFocusable
+
+// minLines alone can round differently for wrapped text and fallback fonts.
+// Reserve the same baseline area without clipping the last line or ignoring font scaling.
+internal fun Modifier.captionLines(lineHeight: TextUnit, lines: Int) = layout { measurable, constraints ->
+    val child = measurable.measure(constraints)
+    val height = constraints.constrainHeight(lineHeight.roundToPx() * lines)
+    layout(child.width, height) { child.placeRelative(0, 0) }
+}
 
 @Composable
 fun MovieCard(
@@ -68,27 +85,20 @@ fun MovieCard(
         TvPosterCard(movie, onClick, modifier, onFocusChanged)
         return
     }
-    val cardShape = if (isTv) RoundedCornerShape(13.dp) else RoundedCornerShape(12.dp)
+    val cardShape = RoundedCornerShape(12.dp)
     var isFocused by remember { mutableStateOf(false) }
 
-    val titleColor = if (isFocused) {
-        if (isTv) CinemaColors.TvEyebrowText else Color.White
-    } else {
-        if (isTv) CinemaColors.TvWhite else CinemaColors.TextPrimary
-    }
-    val subtitleColor = if (isFocused) {
-        if (isTv) CinemaColors.TvOrangeHighlight else CinemaColors.Primary
-    } else {
-        if (isTv) CinemaColors.TvMuted else CinemaColors.TextMuted
-    }
+    val section = LocalSectionTheme.current
+    val titleColor = if (isFocused) section.accent else section.title
+    val subtitleColor = if (isFocused) section.accent else section.subtitle
 
     Column(
         modifier = modifier
             .cinemaFocusable(
                 onClick = onClick,
                 shape = cardShape,
-                scaleFocused = if (isTv) 1.075f else 1.03f,
-                focusedBorderColor = if (isTv) CinemaColors.TvOrangeHighlight else CinemaColors.Primary,
+                scaleFocused = 1.03f,
+                focusedBorderColor = section.accent,
                 onFocusChanged = {
                     isFocused = it
                     onFocusChanged?.invoke(it)
@@ -100,25 +110,17 @@ fun MovieCard(
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
                 .clip(cardShape)
-                .background(if (isTv) CinemaColors.TvPosterBg else CinemaColors.SurfaceCard)
-                .then(
-                    if (isTv) Modifier.border(1.dp, Color.White.copy(alpha = 0.09f), cardShape)
-                    else Modifier
-                ),
+                .background(CinemaColors.SurfaceCard),
             contentAlignment = Alignment.Center,
         ) {
             AsyncImage(
                 model = movie.posterUrl ?: movie.thumbUrl,
                 contentDescription = movie.name,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            // Bottom gradient overlay on poster
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(CinemaColors.PosterOverlayGradient),
+                modifier = Modifier.fillMaxSize().drawWithContent {
+                    drawContent()
+                    drawRect(CinemaColors.PosterOverlayGradient)
+                },
             )
 
             // Centered play button visible on focus
@@ -151,12 +153,11 @@ fun MovieCard(
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color.Black.copy(alpha = if (isFocused) 0.85f else 0.65f))
-                        .border(
-                            0.5.dp,
-                            if (isFocused) CinemaColors.Primary.copy(alpha = 0.6f) else Color.Transparent,
-                            RoundedCornerShape(6.dp),
+                        .background(Color.Black.copy(alpha = if (isFocused) 0.85f else 0.65f), RoundedCornerShape(6.dp))
+                        .then(
+                            if (isFocused) Modifier.border(
+                                0.5.dp, section.accent.copy(alpha = 0.6f), RoundedCornerShape(6.dp),
+                            ) else Modifier
                         )
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                 ) {
@@ -175,12 +176,11 @@ fun MovieCard(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xE61E1B18))
-                        .border(
-                            0.5.dp,
-                            if (isFocused) CinemaColors.Gold.copy(alpha = 0.6f) else Color.Transparent,
-                            RoundedCornerShape(6.dp),
+                        .background(Color(0xE61E1B18), RoundedCornerShape(6.dp))
+                        .then(
+                            if (isFocused) Modifier.border(
+                                0.5.dp, CinemaColors.Gold.copy(alpha = 0.6f), RoundedCornerShape(6.dp),
+                            ) else Modifier
                         )
                         .padding(horizontal = 6.dp, vertical = 3.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -207,27 +207,38 @@ fun MovieCard(
         // Title
         Text(
             text = movie.name,
+            modifier = Modifier.captionLines(18.sp, 2),
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleSmall,
             color = titleColor,
-            fontWeight = if (isFocused) FontWeight.ExtraBold else FontWeight.SemiBold,
+            fontWeight = if (isFocused) {
+                FontWeight.ExtraBold
+            } else {
+                FontWeight.SemiBold
+            },
             lineHeight = 18.sp,
         )
 
         // Subtitle / Origin name
-        if (movie.originName.isNotBlank() && movie.originName != movie.name) {
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = movie.originName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                color = subtitleColor,
-            )
-        }
+        Spacer(Modifier.height(2.dp))
+
+        Text(
+            text = movie.originName.takeIf {
+                it.isNotBlank() && it != movie.name
+            }.orEmpty(),
+            modifier = Modifier.captionLines(15.sp, 1),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+            ),
+            color = subtitleColor,
+        )
     }
 }
+
 
 /**
  * 16:9 Cinematic Landscape Backdrop Card
@@ -243,134 +254,93 @@ fun BackdropMovieCard(
         TvPosterCard(movie, onClick, modifier)
         return
     }
-    val cardShape = if (isTv) RoundedCornerShape(13.dp) else RoundedCornerShape(12.dp)
+    val section = LocalSectionTheme.current
     var isFocused by remember { mutableStateOf(false) }
-    val playIconSize = if (isFocused) 42.dp else 34.dp
-    val titleColor = if (isFocused) {
-        if (isTv) CinemaColors.TvEyebrowText else Color.White
-    } else {
-        if (isTv) CinemaColors.TvWhite else CinemaColors.TextPrimary
-    }
+    val titleColor = if (isFocused) section.accent else section.title
 
     Column(
-        modifier = modifier
-            .cinemaFocusable(
-                onClick = onClick,
-                shape = cardShape,
-                scaleFocused = if (isTv) 1.05f else 1.02f,
-                focusedBorderColor = if (isTv) CinemaColors.TvOrangeHighlight else CinemaColors.Primary,
-                onFocusChanged = { isFocused = it },
-            ),
+        modifier = modifier.cinemaFocusable(
+            onClick = onClick,
+            shape = RoundedCornerShape(4.dp),
+            scaleFocused = 1.02f,
+            focusedBorderColor = section.accent,
+            onFocusChanged = { isFocused = it },
+        ),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(cardShape)
-                .background(if (isTv) CinemaColors.TvPosterBg else CinemaColors.SurfaceCard)
-                .then(
-                    if (isTv) Modifier.border(1.dp, Color.White.copy(alpha = 0.09f), cardShape)
-                    else Modifier
-                ),
-            contentAlignment = Alignment.Center,
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(section.accent),
         ) {
-            AsyncImage(
-                model = movie.thumbUrl ?: movie.posterUrl,
-                contentDescription = movie.name,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-
-            // Cinematic gradient
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color(0x66000000), Color(0xE60D0D11)),
-                        ),
-                    ),
-            )
-
-            // Animated Play icon watermark
-            Box(
-                modifier = Modifier
-                    .size(playIconSize)
-                    .clip(CircleShape)
-                    .then(
-                        if (isFocused) {
-                            Modifier.background(
-                                if (isTv) CinemaColors.TvOrangeGradient
-                                else Brush.linearGradient(listOf(CinemaColors.Primary, CinemaColors.PrimaryVariant)),
-                                CircleShape,
-                            )
-                        } else {
-                            Modifier.background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                        },
-                    )
-                    .border(
-                        1.5.dp,
-                        if (isFocused) (if (isTv) Color(0xFFFFD0A9) else Color.White) else Color.White.copy(alpha = 0.25f),
-                        CircleShape,
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-
-                Icon(
-                    imageVector = Icons.Default.PlayArrow,
+            FilmPerforations(section.background)
+            Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f)) {
+                AsyncImage(
+                    model = movie.thumbUrl?.takeIf { it.isNotBlank() } ?: movie.posterUrl,
                     contentDescription = null,
-                    tint = if (isFocused && isTv) Color(0xFF211108) else Color.White,
-                    modifier = Modifier.size(if (isFocused) 26.dp else 20.dp),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
                 )
-            }
-
-
-            // Top-right Rating Pill
-            if (movie.rating > 0) {
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(Color.Black.copy(alpha = 0.7f))
-                        .padding(horizontal = 5.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = null,
-                        tint = CinemaColors.Gold,
-                        modifier = Modifier.size(10.dp),
-                    )
-                    Spacer(Modifier.width(3.dp))
-                    Text(
-                        text = "${((movie.rating * 10).toInt() / 10.0)}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = CinemaColors.Gold,
-                        fontWeight = FontWeight.Bold,
-                    )
+                if (movie.rating > 0) {
+                    Row(
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(6.dp)
+                            .background(Color.Black.copy(alpha = .72f), RoundedCornerShape(4.dp))
+                            .padding(horizontal = 6.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Default.Star, null, tint = CinemaColors.Gold, modifier = Modifier.size(12.dp))
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = "${((movie.rating * 10).toInt() / 10.0)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White, fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
+            FilmPerforations(section.background)
         }
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = movie.name,
-            maxLines = 1,
+            modifier = Modifier.captionLines(18.sp, 2),
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp),
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+            ),
             color = titleColor,
             fontWeight = if (isFocused) FontWeight.ExtraBold else FontWeight.SemiBold,
         )
 
-        if (movie.originName.isNotBlank() && movie.originName != movie.name) {
-            Text(
-                text = movie.originName,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp),
-                color = if (isFocused) CinemaColors.Primary else CinemaColors.TextMuted,
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = movie.originName.takeIf {
+                it.isNotBlank() && it != movie.name
+            }.orEmpty(),
+            modifier = Modifier.captionLines(15.sp, 1),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 15.sp,
+            ),
+            color = if (isFocused) section.accent else section.subtitle,
+        )
+    }
+}
+
+@Composable
+private fun FilmPerforations(paper: Color) {
+    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
+        val pitch = size.width / 16
+        val hole = Size(7.dp.toPx(), 4.dp.toPx())
+        repeat(16) { index ->
+            drawRoundRect(
+                color = paper,
+                topLeft = Offset((index + .5f) * pitch - hole.width / 2, center.y - hole.height / 2),
+                size = hole,
+                cornerRadius = CornerRadius(1.dp.toPx()),
             )
         }
     }
@@ -551,4 +521,3 @@ private fun TvPosterCard(
         )
     }
 }
-

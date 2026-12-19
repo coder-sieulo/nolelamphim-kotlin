@@ -1,6 +1,8 @@
 package nolelamphim.vercel.app.data
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import nolelamphim.vercel.app.data.remote.MovieApi
 import nolelamphim.vercel.app.data.remote.MultiSourceService
 import nolelamphim.vercel.app.data.remote.dto.MovieDetailDto
@@ -12,6 +14,8 @@ import nolelamphim.vercel.app.model.Episode
 import nolelamphim.vercel.app.model.EpisodeServer
 import nolelamphim.vercel.app.model.Movie
 import nolelamphim.vercel.app.model.MovieDetail
+import nolelamphim.vercel.app.model.MovieTopic
+import nolelamphim.vercel.app.model.TopicSource
 
 class MovieRepository(
     private val api: MovieApi,
@@ -40,6 +44,48 @@ class MovieRepository(
 
     suspend fun byCategoryPage(categorySlug: String, page: Int = 1): MoviePage =
         api.byCategory(categorySlug, page).toPage(page)
+
+    suspend fun topicPage(topic: MovieTopic, page: Int): MoviePage = when (topic.source) {
+        TopicSource.VSMOV -> api.genre(
+            if (topic.slug == "anime") "hoat-hinh" else topic.slug, topic.country, page
+        ).toPage(page)
+        TopicSource.KKPHIM -> checkNotNull(multiSourceService).kkTopic(topic.slug, page)
+        TopicSource.NGUONC -> checkNotNull(multiSourceService).ncTopic(topic.slug, page)
+        TopicSource.SEARCH -> franchisePage(topic, page)
+    }
+
+    private suspend fun franchisePage(topic: MovieTopic, page: Int): MoviePage = coroutineScope {
+        val keyword = checkNotNull(topic.keyword)
+        val requests = buildList<suspend () -> MoviePage> {
+            add { api.search(keyword, page).toPage(page) }
+            multiSourceService?.let { service ->
+                add { service.kkTopic(topic.slug, page, keyword) }
+                add { service.ncTopic(topic.slug, page, keyword) }
+            }
+        }
+        val results = requests.map { request ->
+            async {
+                try {
+                    request()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }.mapNotNull { it.await() }
+        check(results.isNotEmpty()) { "Không tải được phim theo chủ đề" }
+
+        // Match whole words so "Marvelous Woman" does not appear in Marvel.
+        val terms = listOf(keyword, topic.title).map { " ${MultiSourceService.normalizeTitle(it)} " }
+        val movies = results.flatMap { it.movies }.filter { movie ->
+            val names = " ${MultiSourceService.normalizeTitle(movie.name + " " + movie.originName + " " + movie.slug)} "
+            terms.any { it in names }
+        }.distinctBy { it.slug }.distinctBy {
+            MultiSourceService.normalizeTitle(it.originName.ifBlank { it.name }) to it.year
+        }
+        MoviePage(movies, page, results.maxOf { it.totalPages }, results.sumOf { it.totalItems })
+    }
 
     suspend fun filteredPage(
         category: String? = null,

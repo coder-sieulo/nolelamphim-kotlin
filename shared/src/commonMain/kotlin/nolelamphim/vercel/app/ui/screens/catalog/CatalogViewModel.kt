@@ -1,5 +1,7 @@
 package nolelamphim.vercel.app.ui.screens.catalog
 
+import nolelamphim.vercel.app.model.topicsByRoute
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -26,7 +28,9 @@ class CatalogViewModel(
     }
 
     private suspend fun fetch(page: Int): MoviePage =
-        if (type == CatalogType.LATEST) {
+        if (type in topicsByRoute) {
+            repository.topicPage(topicsByRoute.getValue(type), page)
+        } else if (type == CatalogType.LATEST) {
             repository.latestPage(page)
         } else {
             repository.byCategoryPage(type, page)

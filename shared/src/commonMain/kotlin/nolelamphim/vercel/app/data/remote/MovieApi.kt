@@ -33,6 +33,13 @@ class MovieApi(private val client: HttpClient) {
             parameter("limit", limit)
         }.body()
 
+    suspend fun genre(slug: String, country: String?, page: Int): MovieListResponse =
+        client.get("the-loai/$slug") {
+            country?.let { parameter("country", it) }
+            parameter("page", page)
+            parameter("limit", DEFAULT_PAGE_SIZE)
+        }.body()
+
     suspend fun filtered(
         category: String? = null,
         country: String? = null,

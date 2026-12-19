@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.shadow
@@ -64,7 +67,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import nolelamphim.vercel.app.data.local.WatchEntry
 import nolelamphim.vercel.app.di.AppContainer
 import nolelamphim.vercel.app.model.Movie
-import nolelamphim.vercel.app.ui.components.BackdropMovieRow
+import nolelamphim.vercel.app.ui.components.FilmShelf
+import nolelamphim.vercel.app.ui.components.ShelfKind
+import nolelamphim.vercel.app.ui.components.CinemaTicketRow
 import nolelamphim.vercel.app.ui.components.ContinueWatchingRow
 import nolelamphim.vercel.app.ui.components.EmptyView
 import nolelamphim.vercel.app.ui.components.ErrorView
@@ -75,6 +80,8 @@ import nolelamphim.vercel.app.ui.components.SpotlightMovieCard
 import nolelamphim.vercel.app.ui.components.TopRankingRow
 import nolelamphim.vercel.app.ui.screens.catalog.CatalogType
 import nolelamphim.vercel.app.ui.screens.splash.HeaderLogo
+import nolelamphim.vercel.app.ui.theme.LocalSectionTheme
+import nolelamphim.vercel.app.ui.theme.SectionThemes
 import nolelamphim.vercel.app.ui.theme.CinemaColors
 import nolelamphim.vercel.app.ui.theme.LocalIsTv
 import nolelamphim.vercel.app.ui.theme.cinemaFocusable
@@ -96,9 +103,10 @@ fun HomeScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val history by viewModel.continueWatching.collectAsStateWithLifecycle()
-    val continueWatching = history.filter { it.durationMs <= 0 || it.positionMs.toDouble() / it.durationMs < .95 }
+    val continueWatching = remember(history) {
+        history.filter { it.durationMs <= 0 || it.positionMs.toDouble() / it.durationMs < .95 }
+    }
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
     val isTv = LocalIsTv.current
     if (isTv) {
         nolelamphim.vercel.app.ui.tv.TvHomeLibraryScreen(
@@ -138,7 +146,13 @@ fun HomeScreen(
         return
     }
 
+    val featured = state.cinema.ifEmpty { state.latest }
+    val heroMovies = remember(state.hero, featured) {
+        (listOfNotNull(state.hero) + featured).distinctBy { it.id }.take(10)
+    }
+    val topMovies = remember(featured) { featured.take(10) }
     val listState = rememberLazyListState()
+    PrefetchHomePosters(state, listState)
     val savedSlugs = remember(favorites) { favorites.map { it.slug }.toSet() }
     PullToRefreshBox(
         isRefreshing = state.isRefreshing,
@@ -154,7 +168,6 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = 104.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                val heroMovies = (listOfNotNull(state.hero) + (if (state.cinema.isNotEmpty()) state.cinema else state.latest)).distinctBy { it.id }.take(10)
                 if (heroMovies.isNotEmpty()) {
                     item(key = "row_hero", contentType = "hero_carousel") {
                         HeroBannerCarousel(
@@ -193,21 +206,25 @@ fun HomeScreen(
                     QuickCategoryFilterRow(onSelectCategory = onSeeAll)
                 }
 
-                val topMovies = (if (state.cinema.isNotEmpty()) state.cinema else state.latest).take(10)
                 if (topMovies.isNotEmpty()) {
                     item(key = "row_top10", contentType = "top10_row") {
-                        TopRankingRow(
-                            title = "Top 10 hôm nay",
-                            movies = topMovies,
-                            onMovieClick = onMovieClick,
-                        )
+                        CompositionLocalProvider(LocalSectionTheme provides SectionThemes.Midnight) {
+                            TopRankingRow(
+                                title = "Top 10 hôm nay",
+                                movies = topMovies,
+                                onMovieClick = onMovieClick,
+                            )
+                        }
                     }
                 }
 
+                item(key = "row_topics", contentType = "topics") {
+                    MovieTopics(onSeeAll)
+                }
+
                 if (state.cinema.isNotEmpty()) {
-                    item(key = "row_cinema", contentType = "movie_row") {
-                        MovieRow(
-                            title = "Chiếu rạp",
+                    item(key = "row_cinema", contentType = "cinema_tickets") {
+                        CinemaTicketRow(
                             movies = state.cinema,
                             onMovieClick = onMovieClick,
                             onSeeAll = { onSeeAll(CatalogType.CINEMA) },
@@ -233,8 +250,8 @@ fun HomeScreen(
 
                 if (state.series.isNotEmpty()) {
                     item(key = "row_series", contentType = "backdrop_row") {
-                        BackdropMovieRow(
-                            title = "Phim bộ",
+                        FilmShelf(
+                            kind = ShelfKind.Series,
                             movies = state.series,
                             onMovieClick = onMovieClick,
                             onSeeAll = { onSeeAll(CatalogType.SERIES) },
@@ -243,9 +260,9 @@ fun HomeScreen(
                 }
 
                 if (state.singles.isNotEmpty()) {
-                    item(key = "row_singles", contentType = "movie_row") {
-                        MovieRow(
-                            title = "Phim lẻ đặc sắc",
+                    item(key = "row_singles", contentType = "singles_row") {
+                        FilmShelf(
+                            kind = ShelfKind.Singles,
                             movies = state.singles,
                             onMovieClick = onMovieClick,
                             onSeeAll = { onSeeAll(CatalogType.SINGLES) },
@@ -281,6 +298,7 @@ fun HomeScreen(
                     .statusBarsPadding()
                     .padding(top = 58.dp, start = 16.dp, end = 16.dp),
             ) {
+                val searchHistory by viewModel.searchHistory.collectAsStateWithLifecycle()
                 HomeSearchDropdown(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
@@ -529,23 +547,25 @@ private fun HomeSearchDropdown(
     }
 }
 
-@Composable
-private fun QuickCategoryFilterRow(
-    onSelectCategory: (String) -> Unit,
-) {
-    val categories = listOf(
+private val quickCategories by lazy {
+    listOf(
         CategoryHubItem("Chiếu rạp", CatalogType.CINEMA, CinemaColors.Primary),
         CategoryHubItem("Phim bộ", CatalogType.SERIES, CinemaColors.NeonCyan),
         CategoryHubItem("Phim lẻ", CatalogType.SINGLES, CinemaColors.NeonViolet),
         CategoryHubItem("Mới nhất", CatalogType.LATEST, CinemaColors.NeonEmerald),
     )
+}
 
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 18.dp),
+@Composable
+private fun QuickCategoryFilterRow(
+    onSelectCategory: (String) -> Unit,
+) {
+    // Four fixed shortcuts fit in a single scrollable row without a nested lazy layout.
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(categories.size) { index ->
-            val item = categories[index]
+        quickCategories.forEach { item ->
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))

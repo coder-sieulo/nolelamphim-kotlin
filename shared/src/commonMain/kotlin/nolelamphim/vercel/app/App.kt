@@ -33,7 +33,7 @@ fun App() {
             .diskCache {
                 DiskCache.Builder()
                     .directory(FileSystem.SYSTEM_TEMPORARY_DIRECTORY / "nolelamphim_img_cache")
-                    .maxSizeBytes(50L * 1024 * 1024) // Capped at exactly 50MB (LRU Auto-cleanup)
+                    .maxSizeBytes(96L * 1024 * 1024)
                     .build()
             }
             .build()

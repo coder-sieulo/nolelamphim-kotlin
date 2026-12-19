@@ -306,6 +306,47 @@ class MultiSourceService(private val client: HttpClient) {
         }
     }
 
+    suspend fun kkTopic(slug: String, page: Int, keyword: String? = null): MoviePage {
+        val path = if (keyword == null) "the-loai/$slug" else "tim-kiem"
+        val response = client.get("https://phimapi.com/v1/api/$path") {
+            keyword?.let { parameter("keyword", it) }
+            parameter("page", page)
+            header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
+        }.body<KkphimSearchResponse>()
+        val paging = response.data?.params?.pagination
+        val movies = response.movies().distinctBy { it.slug }
+        return MoviePage(movies, page, paging?.totalPages ?: page, paging?.totalItems ?: movies.size)
+    }
+
+    suspend fun ncTopic(slug: String, page: Int, keyword: String? = null): MoviePage {
+        val path = if (keyword == null) "the-loai/$slug" else "search"
+        val response = client.get("https://phim.nguonc.com/api/films/$path") {
+            keyword?.let { parameter("keyword", it) }
+            parameter("page", page)
+            header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
+        }.body<NguoncSearchResponse>()
+        val movies = response.movies().distinctBy { it.slug }
+        val paging = response.paginate
+        return MoviePage(movies, page, paging?.totalPage ?: page, paging?.totalItems ?: movies.size)
+    }
+
+    private fun KkphimSearchResponse.movies(): List<Movie> =
+        data?.items.orEmpty().mapNotNull { item ->
+            if (item.slug.isBlank() || item.name.isBlank()) null
+            else {
+                Movie(
+                    id = item.slug.hashCode(),
+                    name = item.name,
+                    originName = item.originName,
+                    slug = item.slug,
+                    posterUrl = formatKkphimImageUrl(item.posterUrl ?: item.thumbUrl),
+                    thumbUrl = formatKkphimImageUrl(item.thumbUrl ?: item.posterUrl),
+                    year = item.year,
+                    rating = 0.0,
+                )
+            }
+        }
+
     private suspend fun searchKkphim(keyword: String): List<Movie> {
         return try {
             val res = client.get("https://phimapi.com/v1/api/tim-kiem") {
@@ -314,25 +355,28 @@ class MultiSourceService(private val client: HttpClient) {
                 header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
             }.body<KkphimSearchResponse>()
 
-            res.data?.items.orEmpty().mapNotNull { item ->
-                if (item.slug.isBlank() || item.name.isBlank()) null
-                else {
-                    Movie(
-                        id = item.slug.hashCode(),
-                        name = item.name,
-                        originName = item.originName,
-                        slug = item.slug,
-                        posterUrl = formatKkphimImageUrl(item.posterUrl ?: item.thumbUrl),
-                        thumbUrl = formatKkphimImageUrl(item.thumbUrl ?: item.posterUrl),
-                        year = item.year,
-                        rating = 0.0,
-                    )
-                }
-            }
+            res.movies()
         } catch (_: Exception) {
             emptyList()
         }
     }
+
+    private fun NguoncSearchResponse.movies(): List<Movie> =
+        items.mapNotNull { item ->
+            if (item.slug.isBlank() || item.name.isBlank()) null
+            else {
+                Movie(
+                    id = item.slug.hashCode(),
+                    name = item.name,
+                    originName = item.originalName,
+                    slug = item.slug,
+                    posterUrl = item.posterUrl ?: item.thumbUrl,
+                    thumbUrl = item.thumbUrl ?: item.posterUrl,
+                    year = item.year,
+                    rating = 0.0,
+                )
+            }
+        }
 
     private suspend fun searchNguonc(keyword: String): List<Movie> {
         return try {
@@ -341,21 +385,7 @@ class MultiSourceService(private val client: HttpClient) {
                 header(HttpHeaders.UserAgent, BROWSER_USER_AGENT)
             }.body<NguoncSearchResponse>()
 
-            res.items.mapNotNull { item ->
-                if (item.slug.isBlank() || item.name.isBlank()) null
-                else {
-                    Movie(
-                        id = item.slug.hashCode(),
-                        name = item.name,
-                        originName = item.originalName,
-                        slug = item.slug,
-                        posterUrl = item.posterUrl ?: item.thumbUrl,
-                        thumbUrl = item.thumbUrl ?: item.posterUrl,
-                        year = item.year,
-                        rating = 0.0,
-                    )
-                }
-            }
+            res.movies()
         } catch (_: Exception) {
             emptyList()
         }
